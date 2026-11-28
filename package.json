@@ -1,0 +1,24 @@
+{
+  "name": "credence",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "api": "tsx --env-file=.env apps/api/src/index.ts",
+    "web": "npm run dev -w apps/web",
+    "seed": "tsx --env-file=.env prisma/seed.ts",
+    "audit:verify": "tsx --env-file=.env scripts/verify-audit.ts",
+    "registry:export": "tsx --env-file=.env scripts/export-registry.ts",
+    "test": "node --import tsx --test apps/api/src/__tests__/*.test.ts",
+    "typecheck": "tsc -b apps/web/tsconfig.json && tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.0",
+    "prisma": "^6.4.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.0"
+  }
+}
