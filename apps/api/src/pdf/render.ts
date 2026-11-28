@@ -36,7 +36,9 @@ export async function buildHtml(fields: Fields, qrText: string, fontCss: string)
 
 export async function renderPdf(fields: Fields, qrText: string): Promise<Buffer> {
   const html = await buildHtml(fields, qrText, fontFace('latin') + fontFace('bengali'));
-  const browser = await puppeteer.launch();
+  const browser = await puppeteer.launch({
+    args: ['--no-sandbox', '--disable-setuid-sandbox'],
+  });
   try {
     const page = await browser.newPage();
     await page.setContent(html, { waitUntil: 'load' });
