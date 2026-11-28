@@ -11,9 +11,11 @@
   "dependencies": {
     "@credence/shared": "*",
     "@prisma/client": "^6.4.1",
+    "bcryptjs": "^3.0.3",
     "express": "^5.0.1"
   },
   "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
     "@types/express": "^5.0.0"
   }
 }

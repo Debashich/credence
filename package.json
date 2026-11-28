@@ -15,6 +15,9 @@
     "test": "node --import tsx --test packages/shared/src/__tests__/*.test.ts apps/api/src/__tests__/*.test.ts",
     "typecheck": "tsc -b apps/web/tsconfig.json && tsc -p tsconfig.json"
   },
+  "prisma": {
+    "seed": "tsx --env-file=.env prisma/seed.ts"
+  },
   "devDependencies": {
     "@types/node": "^22.13.0",
     "prisma": "^6.4.1",
