@@ -12,7 +12,9 @@
     "seed": "tsx --env-file=.env prisma/seed.ts",
     "audit:verify": "tsx --env-file=.env scripts/verify-audit.ts",
     "registry:export": "tsx --env-file=.env scripts/export-registry.ts",
-    "test": "node --import tsx --test packages/shared/src/__tests__/*.test.ts apps/api/src/__tests__/*.test.ts",
+    "db:clean": "tsx --env-file=.env scripts/clean-dev-db.ts",
+    "test:db:setup": "tsx --env-file=.env scripts/setup-test-db.ts",
+    "test": "node --import tsx --import ./apps/api/src/__tests__/env.ts --test packages/shared/src/__tests__/*.test.ts apps/api/src/__tests__/*.test.ts",
     "typecheck": "tsc -b apps/web/tsconfig.json && tsc -p tsconfig.json"
   },
   "prisma": {
