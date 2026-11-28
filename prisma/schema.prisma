@@ -1,0 +1,89 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  drafter
+  reviewer
+  approver
+  issuer
+}
+
+enum Status {
+  DRAFT
+  IN_REVIEW
+  IN_APPROVAL
+  READY_TO_ISSUE
+  ISSUED
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  passwordHash String
+  role         Role
+  keys         UserKey[]
+  documents    Document[]
+  signatures   Signature[]
+}
+
+model UserKey {
+  id            String      @id
+  userId        String
+  user          User        @relation(fields: [userId], references: [id])
+  publicKey     String
+  privateKeyEnc String
+  createdAt     DateTime    @default(now())
+  retiredAt     DateTime?
+  signatures    Signature[]
+  finalSigned   Document[]
+}
+
+model Document {
+  id             String      @id @default(uuid())
+  status         Status      @default(DRAFT)
+  revision       Int         @default(0)
+  fields         Json
+  commitments    Json
+  merkleRoot     String
+  createdById    String
+  createdBy      User        @relation(fields: [createdById], references: [id])
+  pdf            Bytes?
+  pdfHash        String?
+  finalSignature String?
+  finalKeyId     String?
+  finalKey       UserKey?    @relation(fields: [finalKeyId], references: [id])
+  createdAt      DateTime    @default(now())
+  signatures     Signature[]
+}
+
+model Signature {
+  id         String    @id @default(uuid())
+  documentId String
+  document   Document  @relation(fields: [documentId], references: [id])
+  role       Role
+  signerId   String
+  signer     User      @relation(fields: [signerId], references: [id])
+  keyId      String
+  key        UserKey   @relation(fields: [keyId], references: [id])
+  signedAt   String
+  signature  String
+  voidedAt   DateTime?
+
+  @@index([documentId])
+}
+
+model AuditEntry {
+  seq      Int    @id
+  at       String
+  actorId  String
+  action   String
+  docId    String
+  prevHash String
+  hash     String @unique
+}

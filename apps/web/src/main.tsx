@@ -1,0 +1,24 @@
+import { StrictMode, type ReactNode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Login } from './pages/Login';
+import { Dashboard } from './pages/Dashboard';
+import { DocumentPage } from './pages/Document';
+import { session } from './api';
+import './styles.css';
+
+const Private = ({ children }: { children: ReactNode }) =>
+  session.token() ? <>{children}</> : <Navigate to="/login" replace />;
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/" element={<Private><Dashboard /></Private>} />
+        <Route path="/doc/:id" element={<Private><DocumentPage /></Private>} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  </StrictMode>,
+);
