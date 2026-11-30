@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { DocumentPage } from './pages/Document';
+import { Verify } from './pages/Verify';
 import { session } from './api';
 import './styles.css';
 
@@ -14,6 +15,7 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
+        <Route path="/verify" element={<Verify />} />
         <Route path="/login" element={<Login />} />
         <Route path="/" element={<Private><Dashboard /></Private>} />
         <Route path="/doc/:id" element={<Private><DocumentPage /></Private>} />

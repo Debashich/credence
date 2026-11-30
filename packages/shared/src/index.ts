@@ -4,3 +4,6 @@ export * from './merkle.js';
 export * from './envelope.js';
 export * from './template.js';
 export * from './crypto.js';
+export * from './trust.js';
+export * from './compare.js';
+export * from './warp.js';

@@ -30,6 +30,7 @@ model User {
   keys         UserKey[]
   documents    Document[]
   signatures   Signature[]
+  revocations  Revocation[]
 }
 
 model UserKey {
@@ -60,6 +61,7 @@ model Document {
   finalKey       UserKey?    @relation(fields: [finalKeyId], references: [id])
   createdAt      DateTime    @default(now())
   signatures     Signature[]
+  revocation     Revocation?
 }
 
 model Signature {
@@ -86,4 +88,13 @@ model AuditEntry {
   docId    String
   prevHash String
   hash     String @unique
+}
+
+model Revocation {
+  documentId  String   @id
+  document    Document @relation(fields: [documentId], references: [id])
+  reason      String
+  revokedById String
+  revokedBy   User     @relation(fields: [revokedById], references: [id])
+  revokedAt   DateTime @default(now())
 }
