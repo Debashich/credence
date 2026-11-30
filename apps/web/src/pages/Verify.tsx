@@ -13,6 +13,7 @@ import { readFields } from '../ocr';
 import { QrScanner } from '../components/QrScanner';
 import { PageCapture } from '../components/PageCapture';
 import { FieldDiff, type Row } from '../components/FieldDiff';
+import { Shell } from '../components/Shell';
 import '../verify.css';
 
 export function Verify() {
@@ -73,9 +74,12 @@ export function Verify() {
       : null;
 
   return (
-    <main>
+    <Shell>
+      <p className="kicker">Public check</p>
       <h1>Verify a certificate</h1>
-      {trust && <p>Revocation list last updated: {new Date(trust.issuedAt).toLocaleString()}</p>}
+      {trust && (
+        <p className="lede">Revocation list last updated {new Date(trust.issuedAt).toLocaleString()}</p>
+      )}
       {error && <p className="error">{error}</p>}
 
       <h2>1. Scan the QR</h2>
@@ -91,7 +95,7 @@ export function Verify() {
       {env && (
         <>
           <p>Four signatures are valid. Signed values:</p>
-          <ul>
+          <ul className="cards">
             {FIELD_NAMES.map((n, i) => (
               <li key={n}>
                 {LABELS[n]}: {env.f[i]}
@@ -99,12 +103,12 @@ export function Verify() {
             ))}
           </ul>
           <h2>2. Check the printed page</h2>
-          <p>The result is not complete until the paper is checked.</p>
+          <p className="lede">The result is not complete until the paper is checked.</p>
           <PageCapture key={env.d} onReady={onPage} />
           {busy && <p>Reading the page…</p>}
           <FieldDiff rows={rows} />
         </>
       )}
-    </main>
+    </Shell>
   );
 }

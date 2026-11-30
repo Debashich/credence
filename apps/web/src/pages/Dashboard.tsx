@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CERTIFICATE_VERSION, FIELD_NAMES, LABELS } from '@credence/shared';
 import { get, post, session, type Doc } from '../api';
+import { Shell } from '../components/Shell';
 
 const TURN: Record<string, string> = {
   drafter: 'DRAFT',
@@ -39,28 +40,22 @@ export function Dashboard() {
 
   const list = (items: Doc[]) =>
     items.length ? (
-      <ul>
+      <ul className="cards">
         {items.map((d) => (
-          <li key={d.id}>
-            <Link to={`/doc/${d.id}`}>{d.fields.certificateNo}</Link> · {d.status}
-          </li>
+        <li key={d.id}>
+          <Link to={`/doc/${d.id}`}>{d.fields.certificateNo}</Link>
+          <span> · {d.status}</span>
+        </li>
         ))}
       </ul>
-    ) : (
-      <p>Nothing here.</p>
+    )     : (
+      <p className="lede">Nothing here.</p>
     );
 
   return (
-    <main>
-      <h1>{role} dashboard</h1>
-      <button
-        onClick={() => {
-          session.clear();
-          nav('/login');
-        }}
-      >
-        Sign out
-      </button>
+    <Shell>
+      <p className="kicker">{role}</p>
+      <h1>Your desk</h1>
       {error && <p className="error">{error}</p>}
       <h2>Your turn</h2>
       {list(docs.filter((d) => d.status === TURN[role]))}
@@ -75,9 +70,11 @@ export function Dashboard() {
               <input name={name} required type={name === 'issueDate' ? 'date' : 'text'} />
             </label>
           ))}
-          <button disabled={busy}>{busy ? 'Creating…' : 'Create draft'}</button>
+          <button className="solid" disabled={busy}>
+            {busy ? 'Creating…' : 'Create draft'}
+          </button>
         </form>
       )}
-    </main>
+    </Shell>
   );
 }

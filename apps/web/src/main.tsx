@@ -1,6 +1,7 @@
 import { StrictMode, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { DocumentPage } from './pages/Document';
@@ -15,9 +16,10 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<Home />} />
         <Route path="/verify" element={<Verify />} />
         <Route path="/login" element={<Login />} />
-        <Route path="/" element={<Private><Dashboard /></Private>} />
+        <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
         <Route path="/doc/:id" element={<Private><DocumentPage /></Private>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
