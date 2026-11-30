@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FIELD_NAMES, LABELS } from '@credence/shared';
 import { RevokeButton } from '../components/RevokeButton';
+import { TrustPanel } from '../components/TrustPanel';
 import { downloadPdf, get, post, session, type Doc } from '../api';
 import { Shell } from '../components/Shell';
 
@@ -97,6 +98,7 @@ export function DocumentPage() {
         {doc.status === 'ISSUED' && role === 'issuer' && <RevokeButton id={doc.id} />}
       </div>
       {error && <p className="error">{error}</p>}
+      {doc.status === 'ISSUED' && <TrustPanel id={doc.id} />}
     </Shell>
   );
 }

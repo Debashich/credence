@@ -21,11 +21,19 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,wasm,gz}'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/(auth|documents|trust)/],
+        navigateFallbackDenylist: [/^\/(auth|documents|trust|proof|mock)/],
       },
     }),
   ],
-  server: { proxy: { '/auth': api, '/documents': api, '/trust': api } },
+  server: {
+    proxy: {
+      '/auth': api,
+      '/documents': api,
+      '/trust': api,
+      '/proof': api,
+      '/mock': api,
+    },
+  },
   // allowedHosts lets an HTTPS tunnel reach the preview server during testing only.
   preview: { allowedHosts: true },
 });

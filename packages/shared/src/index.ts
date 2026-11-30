@@ -7,3 +7,5 @@ export * from './crypto.js';
 export * from './trust.js';
 export * from './compare.js';
 export * from './warp.js';
+export * from './proof.js';
+export * from './disclosure.js';

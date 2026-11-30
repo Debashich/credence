@@ -4,6 +4,9 @@ import express, { type ErrorRequestHandler } from 'express';
 import { auth } from './auth/routes.js';
 import { documents } from './documents/routes.js';
 import { trust } from './revocation/routes.js';
+import { proof } from './anchor/routes.js';
+import { edistrict } from './mock/routes.js';
+import { startTimestamping } from './timestamp/worker.js';
 import { WorkflowError } from './documents/workflow.js';
 
 // Auto-load .env if process.env variables are missing
@@ -47,6 +50,8 @@ app.use(express.json({ limit: '20kb' }));
 app.use('/auth', auth);
 app.use('/documents', documents);
 app.use(trust);
+app.use(proof);
+if (process.env.MOCK_EDISTRICT === '1') app.use('/mock/edistrict', edistrict);
 app.use(onError);
 
 const port = process.env.PORT || 3000;
@@ -55,5 +60,6 @@ const isMain = process.argv[1] && (
   process.argv[1].endsWith('index.ts') || process.argv[1].endsWith('index.js')
 );
 if (isMain && process.env.NODE_ENV !== 'test') {
+  if (process.env.TSA_URL) startTimestamping();
   app.listen(port, () => console.log(`API on http://localhost:${port}`));
 }

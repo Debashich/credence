@@ -1,0 +1,66 @@
+x-node: &node
+  image: ${BESU_IMAGE:-hyperledger/besu:24.12.2}
+  user: root
+  volumes:
+    - ./generated:/config:ro
+
+services:
+  node1:
+    <<: *node
+    command:
+      - --node-private-key-file=/config/node1/key
+      - --rpc-http-enabled
+      - --rpc-http-api=ETH,NET,QBFT
+      - --host-allowlist=localhost,127.0.0.1
+      - --genesis-file=/config/genesis.json
+      - --data-path=/tmp/besu
+      - --static-nodes-file=/config/static-nodes.json
+      - --discovery-enabled=false
+      - --min-gas-price=0
+    ports:
+      - 127.0.0.1:8545:8545
+    networks:
+      chain:
+        ipv4_address: 172.28.0.11
+  node2:
+    <<: *node
+    command:
+      - --node-private-key-file=/config/node2/key
+      - --genesis-file=/config/genesis.json
+      - --data-path=/tmp/besu
+      - --static-nodes-file=/config/static-nodes.json
+      - --discovery-enabled=false
+      - --min-gas-price=0
+    networks:
+      chain:
+        ipv4_address: 172.28.0.12
+  node3:
+    <<: *node
+    command:
+      - --node-private-key-file=/config/node3/key
+      - --genesis-file=/config/genesis.json
+      - --data-path=/tmp/besu
+      - --static-nodes-file=/config/static-nodes.json
+      - --discovery-enabled=false
+      - --min-gas-price=0
+    networks:
+      chain:
+        ipv4_address: 172.28.0.13
+  node4:
+    <<: *node
+    command:
+      - --node-private-key-file=/config/node4/key
+      - --genesis-file=/config/genesis.json
+      - --data-path=/tmp/besu
+      - --static-nodes-file=/config/static-nodes.json
+      - --discovery-enabled=false
+      - --min-gas-price=0
+    networks:
+      chain:
+        ipv4_address: 172.28.0.14
+
+networks:
+  chain:
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16

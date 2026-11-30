@@ -6,6 +6,7 @@ import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { DocumentPage } from './pages/Document';
 import { Verify } from './pages/Verify';
+import { Disclose } from './pages/Disclose';
 import { session } from './api';
 import './styles.css';
 
@@ -18,6 +19,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/verify" element={<Verify />} />
+        <Route path="/disclose" element={<Disclose />} />
         <Route path="/login" element={<Login />} />
         <Route path="/dashboard" element={<Private><Dashboard /></Private>} />
         <Route path="/doc/:id" element={<Private><DocumentPage /></Private>} />

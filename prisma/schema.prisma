@@ -98,3 +98,29 @@ model Revocation {
   revokedBy   User     @relation(fields: [revokedById], references: [id])
   revokedAt   DateTime @default(now())
 }
+
+model Timestamp {
+  subject   String    @id
+  digest    String
+  token     Bytes?
+  attempts  Int       @default(0)
+  lastError String?
+  stampedAt DateTime?
+}
+
+model AnchorBatch {
+  id        String       @id @default(uuid())
+  root      String
+  ref       String?
+  anchor    String
+  createdAt DateTime     @default(now())
+  items     AnchorItem[]
+}
+
+model AnchorItem {
+  key      String      @id
+  record   Json
+  position Int
+  batchId  String
+  batch    AnchorBatch @relation(fields: [batchId], references: [id])
+}

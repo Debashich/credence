@@ -26,6 +26,8 @@ generated/
 registry.json
 *registry*.json
 audit-log.json
+chain/generated/
+tsa/
 
 # Phase 2 OCR runtime files, copied by npm run setup:ocr
 apps/web/public/ocr/

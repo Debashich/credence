@@ -2,9 +2,7 @@
 
 **Secure Digital Certificate Issuance & Integrity System**
 
-Credence is a digital certificate issuance system designed to create, review, approve, and issue certificates with cryptographic integrity, digitally signed workflow steps, QR codes, and a tamper-evident audit trail.
-
-Phase 1 implements the complete certificate issuance workflow.
+Credence issues digital certificates through a four-role workflow, then supports offline verification, revocation, timestamps, tamper-evident anchoring, and selective disclosure.
 
 ## Features
 
@@ -17,6 +15,11 @@ Phase 1 implements the complete certificate issuance workflow.
 - Certificate field commitments and Merkle-based integrity primitives
 - Signature history
 - Hash-linked audit log
+- Signed trust registry and offline verification
+- RFC 3161 timestamps for workflow signatures
+- Signed-log or Besu anchoring with record proofs
+- Selective disclosure of certificate fields
+- Mock e-District draft creation (invented format; not a government integration)
 - PostgreSQL database with Prisma ORM
 
 ## Tech Stack
@@ -33,6 +36,8 @@ Phase 1 implements the complete certificate issuance workflow.
 | Ed25519 | Digital signatures |
 | Puppeteer | PDF generation |
 | QR Code | Certificate QR generation |
+| OpenSSL | RFC 3161 timestamp requests and verification |
+| Docker Compose / Hyperledger Besu | Optional local four-validator QBFT demo chain |
 
 ## Project Structure
 
@@ -43,14 +48,23 @@ Credence/
 │   └── api/                 # Express backend
 ├── packages/
 │   └── shared/              # Shared types and cryptographic utilities
+├── chain/                   # Optional local Besu network
 ├── prisma/
 │   ├── schema.prisma        # Database schema
 │   ├── migrations/          # Database migrations
 │   └── seed.ts              # Demo user seeding
 ├── scripts/
 │   ├── setup-keys.ts
-│   ├── export-registry.ts
-│   └── verify-audit.ts
+│   ├── demo.ts
+│   ├── anchor.ts
+│   └── setup-chain.mjs
+├── apps/api/src/
+│   ├── timestamp/           # RFC 3161 client and retry worker
+│   ├── anchor/              # Signed log, Besu, batching, and proof endpoint
+│   └── mock/                # Mock e-District adapter and route
+├── apps/web/src/
+│   ├── pages/Disclose.tsx
+│   └── components/TrustPanel.tsx
 ├── .env.example
 ├── package.json
 └── README.md
@@ -60,10 +74,13 @@ Credence/
 
 Install the following before setting up Credence:
 
-- Node.js 22 or compatible version
+- Node.js 20.19+ or 22+
 - npm
 - PostgreSQL
 - Git
+- OpenSSL 3+ (timestamping and timestamp tests)
+- curl (timestamp requests)
+- Docker Compose (optional; only for the Besu network)
 
 Verify installations:
 
@@ -119,10 +136,10 @@ Create a `.env` file in the project root.
 Use `.env.example` as your reference:
 
 ```bash
-copy .env.example .env
+cp .env.example .env
 ```
 
-On Windows PowerShell, the above command can be used.
+On Windows PowerShell, use `Copy-Item .env.example .env`.
 
 Configure the required variables in `.env`, including:
 
@@ -138,17 +155,22 @@ Use the values and formats documented in `.env.example`.
 
 Each developer must configure their own local secrets.
 
+The web app also needs the public registry key exposed to Vite. Add
+`VITE_REGISTRY_PUBLIC_KEY` to `apps/web/.env` and set it to the same public key
+as `REGISTRY_PUBLIC_KEY` in the root `.env`. This is a public key, not the
+registry private key.
+
 ## 5. Setup Cryptographic Keys
 
-Run the key setup script if required by the current project configuration:
+Generate the initial local secrets once:
 
 ```bash
-npm run setup:keys
+npx tsx scripts/setup-keys.ts
 ```
 
-Follow the script output and the project's environment configuration.
-
-Do not overwrite existing cryptographic keys blindly.
+Copy the printed values into the root `.env`. Treat the output as secret: the
+registry private key and encryption key protect the demo signing keys. Do not
+run this again over existing keys unless you intend to replace them.
 
 ## 6. Run Database Migrations
 
@@ -159,6 +181,12 @@ npx prisma migrate deploy
 ```
 
 This creates the database tables using the project's migration history.
+
+For a fresh local database, also generate the Prisma client:
+
+```bash
+npx prisma generate
+```
 
 ## 7. Seed Demo Users
 
@@ -206,7 +234,7 @@ Open the displayed URL in your browser.
 
 ## 10. Demo Accounts
 
-Credence Phase 1 includes four seeded demo roles.
+Credence includes four seeded demo roles.
 
 | Role | Email |
 |---|---|
@@ -265,23 +293,32 @@ Rejected certificates may return to the draft stage according to the workflow ru
 
 ## 12. Testing
 
-Run the test suite:
+The integration tests use a separate PostgreSQL database named `credence_test`.
+Point `DATABASE_URL` at your local PostgreSQL server; the setup script creates
+and migrates `credence_test` on that same server and seeds its demo users. Do
+not point it at production or a shared database.
 
 ```bash
+npm run test:db:setup
 npm test
 ```
 
-Run TypeScript checks:
+The timestamp tests create a throwaway local OpenSSL authority, so `npm test`
+does not need FreeTSA or a running Besu chain. The suite covers Phase 2
+verification and Phase 3 timestamping, record proofs, signed-log anchoring,
+selective disclosure, the proof endpoint, and the mock e-District route.
+
+Run the workspace type-check and builds:
 
 ```bash
 npm run typecheck
-```
-
-Build the frontend:
-
-```bash
+npm run build -w apps/api
 npm run build -w apps/web
+npx prisma validate
 ```
+
+The web build runs `setup:ocr` first to copy OCR runtime files into the ignored
+`apps/web/public/ocr/` directory.
 
 Verify the audit chain:
 
@@ -291,17 +328,66 @@ npm run audit:verify
 
 Use the test and verification commands before submitting changes.
 
-## 13. PDF Sample
+### Phase 3 manual demo
 
-The project includes a PDF generation test script.
-
-Where configured:
+The demo reset command **deletes all data in the database named by
+`DATABASE_URL`**. Use a disposable database (for example, `credence_demo`) in
+your root `.env`, set `DEMO_MODE=1` only while running the demo, and verify the
+database target before continuing:
 
 ```bash
-npm run pdf:sample
+npm run demo:reset
+npm run demo:run
+npm run demo:run
+npm run anchor
 ```
 
-This generates a sample certificate PDF for testing PDF layout and QR generation.
+The run command creates `genuine.pdf` and `forged.pdf`; the forged printout
+changes the holder name while retaining the genuine QR. The anchor command
+publishes pending records through the configured anchor (`ANCHOR=log` by
+default). Do not run `demo:reset` against a database containing data you need.
+
+The timestamp worker starts when the API is launched with `TSA_URL` set. Set
+`TSA_CA_FILE` and `TSA_UNTRUSTED_FILE` to trusted FreeTSA certificate files as
+shown in `.env.example`; relative paths resolve from the repository root. The
+certificates belong in the ignored `tsa/` directory; verify their fingerprints
+against the official [FreeTSA site](https://www.freetsa.org/index_en.php). A
+signature without a verified token is reported as “not yet timestamped”.
+
+For the optional Besu anchor, generate chain files and start the local network:
+
+```bash
+npm run chain:setup
+docker compose -f chain/docker-compose.yml up -d
+```
+
+Wait until `net_peerCount` on `http://127.0.0.1:8545` returns `0x3`, then set
+`ANCHOR=besu` and a private key dedicated to this local demo chain in `.env`
+(for example, generate one with `openssl rand -hex 32` and prefix it with
+`0x`). Never use a production wallet key.
+The four validators run on one machine; this is a demonstration, not
+independent trust. Generated validator keys are stored under the ignored
+`chain/generated/` directory. Stop the network with:
+
+```bash
+docker compose -f chain/docker-compose.yml down
+```
+
+The mock e-District endpoint is enabled with `MOCK_EDISTRICT=1`. It accepts a
+drafter-authenticated `POST /mock/edistrict/applications` request and creates a
+draft only. Its input format is invented and is not connected to a government
+system. The web app exposes selective disclosure at `/disclose` and trust
+status on issued document pages.
+
+## 13. PDF Sample
+
+Render a sample certificate PDF without accessing the database:
+
+```bash
+npx tsx scripts/pdf-sample.ts
+```
+
+This writes `sample.pdf` in the project root.
 
 ## 14. Development Guidelines
 
@@ -360,22 +446,17 @@ Certificates and other records created on one developer's machine are not automa
 
 ### Phase 1 — Certificate Issuance
 
-- Authentication
-- Certificate creation
-- Review and approval
-- Certificate issuance
-- Digital signatures
-- Signed PDF generation
-- QR code generation
-- Audit trail
+- Complete
 
 ### Phase 2 — Verification & Revocation
 
-Planned extensions include public certificate verification and certificate revocation workflows.
+- Complete
 
 ### Phase 3 — Advanced Trust Features
 
-Future extensions to the trust infrastructure and certificate ecosystem.
+- Timestamping, anchoring, proofs, and selective disclosure
+- Optional Besu QBFT demo network
+- Mock e-District draft workflow and demo tooling
 
 ---
 
