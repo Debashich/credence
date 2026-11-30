@@ -1,9 +1,14 @@
-.verdict { padding: 1rem; border: 3px solid #8a6d00; text-align: center; }
+.verdict {
+  padding: 1rem;
+  border: 3px solid #c47b2b;
+  text-align: center;
+  font-family: Newsreader, Georgia, 'Times New Roman', serif;
+}
 .verdict[data-verdict='VERIFIED'] { border-color: #0a7a2f; color: #0a7a2f; }
 .verdict[data-verdict='TAMPERED'],
 .verdict[data-verdict='REVOKED'],
-.verdict[data-verdict='INVALID SIGNATURE'] { border-color: #b00020; color: #b00020; }
-.field { border-left: 6px solid #8a6d00; padding-left: .75rem; margin: 1rem 0; }
+.verdict[data-verdict='INVALID SIGNATURE'] { border-color: #e24b2c; color: #e24b2c; }
+.field { border-left: 6px solid #c47b2b; padding-left: .75rem; margin: 1rem 0; }
 .field.match { border-color: #0a7a2f; }
-.field.mismatch { border-color: #b00020; }
-.field img { max-width: 100%; border: 1px solid #ccc; }
+.field.mismatch { border-color: #e24b2c; }
+.field img { max-width: 100%; border: 1px solid #eee; }

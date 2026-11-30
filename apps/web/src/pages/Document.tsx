@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FIELD_NAMES, LABELS } from '@credence/shared';
 import { RevokeButton } from '../components/RevokeButton';
 import { downloadPdf, get, post, session, type Doc } from '../api';
+import { Shell } from '../components/Shell';
 
 const ACTION: Record<string, [status: string, action: string]> = {
   drafter: ['DRAFT', 'submit'],
@@ -42,45 +43,50 @@ export function DocumentPage() {
     setBusy(false);
   }
 
-  if (!doc) return <p>{error || 'Loading…'}</p>;
+  if (!doc) {
+    return (
+      <Shell>
+        <p className="lede">{error || 'Loading…'}</p>
+      </Shell>
+    );
+  }
 
   const [status, action] = ACTION[role] ?? [];
   const myTurn = doc.status === status;
 
   return (
-    <main>
-      <Link to="/">Back</Link>
-      <h1>
-        {doc.fields.certificateNo} · {doc.status}
-      </h1>
-      <dl>
+    <Shell>
+      <Link className="back" to="/dashboard">
+        Back to desk
+      </Link>
+      <p className="kicker">{doc.status}</p>
+      <h1>{doc.fields.certificateNo}</h1>
+      <dl className="fields">
         {FIELD_NAMES.map((n) => (
           <div key={n}>
-            <dt>
-              <b>{LABELS[n]}</b>
-            </dt>
+            <dt>{LABELS[n]}</dt>
             <dd>{doc.fields[n]}</dd>
           </div>
         ))}
       </dl>
       <h2>Signature history</h2>
-      <ol>
+      <ol className="history">
         {doc.signatures?.map((s) => (
           <li key={s.id}>
             {s.role} · {new Date(s.signedAt).toLocaleString()} · key {s.keyId}
-            {s.voidedAt && ' · voided'}
+            {s.voidedAt && <span className="void"> · voided</span>}
           </li>
         ))}
       </ol>
       <div className="actions">
         {myTurn && (
-          <button disabled={busy} onClick={() => run(() => post(`/documents/${id}/${action}`))}>
+          <button className="solid" disabled={busy} onClick={() => run(() => post(`/documents/${id}/${action}`))}>
             {action}
           </button>
         )}
         {myTurn && role !== 'drafter' && (
           <button disabled={busy} onClick={() => run(() => post(`/documents/${id}/reject`))}>
-            reject
+            Reject
           </button>
         )}
         {doc.status === 'ISSUED' && (
@@ -91,6 +97,6 @@ export function DocumentPage() {
         {doc.status === 'ISSUED' && role === 'issuer' && <RevokeButton id={doc.id} />}
       </div>
       {error && <p className="error">{error}</p>}
-    </main>
+    </Shell>
   );
 }
