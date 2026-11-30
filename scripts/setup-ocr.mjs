@@ -1,11 +1,13 @@
-// Copies Tesseract files into the web app so OCR works offline. Run from the root.
+// Copies Tesseract files into the web app so OCR works offline.
 import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const require = createRequire(import.meta.url);
 const dirOf = (name) => dirname(require.resolve(`${name}/package.json`));
-const out = 'apps/web/public/ocr';
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const out = resolve(root, 'apps/web/public/ocr');
 mkdirSync(join(out, 'core'), { recursive: true });
 mkdirSync(join(out, 'lang'), { recursive: true });
 

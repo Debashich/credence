@@ -18,7 +18,7 @@ export default defineConfig({
         icons: [],
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,wasm,gz}'],
+        globPatterns: ['**/*.{js,mjs,css,html,wasm,gz}'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/(auth|documents|trust)/],

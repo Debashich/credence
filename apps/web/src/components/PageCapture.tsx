@@ -26,15 +26,54 @@ export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) =>
 
   async function pick(file?: File) {
     if (!file) return;
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-    const c = canvas.current!;
-    c.width = Math.round(bitmap.width * scale);
-    c.height = Math.round(bitmap.height * scale);
-    photo.current = bitmap;
+    setError('');
     setCorners([]);
-    setLoaded(true);
-    draw([]);
+    setLoaded(false);
+
+    try {
+      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
+        const [{ getDocument, GlobalWorkerOptions }, workerUrl] = await Promise.all([
+          import('pdfjs-dist'),
+          import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
+        ]);
+        GlobalWorkerOptions.workerSrc = workerUrl.default;
+        const pdf = await getDocument({ data: await file.arrayBuffer() }).promise;
+        try {
+          const firstPage = await pdf.getPage(1);
+          const viewport = firstPage.getViewport({ scale: 1 });
+          const scale = Math.min(1, 2400 / Math.max(viewport.width, viewport.height));
+          const renderedViewport = firstPage.getViewport({ scale });
+          const rendered = document.createElement('canvas');
+          rendered.width = Math.ceil(renderedViewport.width);
+          rendered.height = Math.ceil(renderedViewport.height);
+          await firstPage.render({
+            canvasContext: rendered.getContext('2d')!,
+            viewport: renderedViewport,
+          }).promise;
+
+          const page = Object.assign(document.createElement('canvas'), {
+            width: OUT_W,
+            height: OUT_H,
+          });
+          page.getContext('2d')!.drawImage(rendered, 0, 0, OUT_W, OUT_H);
+          onReady(page);
+        } finally {
+          await pdf.destroy();
+        }
+        return;
+      }
+
+      const bitmap = await createImageBitmap(file);
+      const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
+      const c = canvas.current!;
+      c.width = Math.round(bitmap.width * scale);
+      c.height = Math.round(bitmap.height * scale);
+      photo.current = bitmap;
+      setLoaded(true);
+      draw([]);
+    } catch (err) {
+      setError((err as Error).message);
+    }
   }
 
   function tap(e: MouseEvent<HTMLCanvasElement>) {
@@ -72,14 +111,15 @@ export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) =>
   return (
     <div>
       <label>
-        Photo of the whole page
+        Photo or PDF of the whole page
         <input
           type="file"
-          accept="image/*"
+          accept="image/*,.pdf,application/pdf"
           capture="environment"
           onChange={(e) => void pick(e.target.files?.[0])}
         />
       </label>
+      <p>For PDFs, the first page is read.</p>
       {loaded &&
         (corners.length < 4 ? (
           <p>Tap the {ORDER[corners.length]} corner of the paper.</p>
