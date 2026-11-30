@@ -1,0 +1,9 @@
+.verdict { padding: 1rem; border: 3px solid #8a6d00; text-align: center; }
+.verdict[data-verdict='VERIFIED'] { border-color: #0a7a2f; color: #0a7a2f; }
+.verdict[data-verdict='TAMPERED'],
+.verdict[data-verdict='REVOKED'],
+.verdict[data-verdict='INVALID SIGNATURE'] { border-color: #b00020; color: #b00020; }
+.field { border-left: 6px solid #8a6d00; padding-left: .75rem; margin: 1rem 0; }
+.field.match { border-color: #0a7a2f; }
+.field.mismatch { border-color: #b00020; }
+.field img { max-width: 100%; border: 1px solid #ccc; }

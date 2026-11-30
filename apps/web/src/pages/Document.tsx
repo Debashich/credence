@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { FIELD_NAMES, LABELS } from '@credence/shared';
+import { RevokeButton } from '../components/RevokeButton';
 import { downloadPdf, get, post, session, type Doc } from '../api';
 
 const ACTION: Record<string, [status: string, action: string]> = {
@@ -87,6 +88,7 @@ export function DocumentPage() {
             Download PDF
           </button>
         )}
+        {doc.status === 'ISSUED' && role === 'issuer' && <RevokeButton id={doc.id} />}
       </div>
       {error && <p className="error">{error}</p>}
     </main>
