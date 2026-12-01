@@ -1,36 +1,89 @@
-// Copies Tesseract files into the web app so OCR works offline.
-import { copyFileSync, mkdirSync, readdirSync } from 'node:fs';
+
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+} from 'node:fs';
 import { createRequire } from 'node:module';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, parse, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const require = createRequire(import.meta.url);
-const dirOf = (name) => dirname(require.resolve(`${name}/package.json`));
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(join(root, 'apps/web/package.json'));
+
 const out = resolve(root, 'apps/web/public/ocr');
+
 mkdirSync(join(out, 'core'), { recursive: true });
 mkdirSync(join(out, 'lang'), { recursive: true });
 
+// Resolve the actual package root, not its entry-file directory.
+function dirOf(name) {
+  let current = dirname(require.resolve(name));
+  const filesystemRoot = parse(current).root;
+
+  while (current !== filesystemRoot) {
+    const packageFile = join(current, 'package.json');
+
+    if (existsSync(packageFile)) {
+      const pkg = JSON.parse(readFileSync(packageFile, 'utf8'));
+
+      if (pkg.name === name) {
+        return current;
+      }
+    }
+
+    current = dirname(current);
+  }
+
+  throw new Error(`Could not locate package root for ${name}`);
+}
+
 const copy = (from, to) => {
+  if (!existsSync(from)) {
+    throw new Error(`OCR asset not found: ${from}`);
+  }
+
   copyFileSync(from, to);
   console.log(`copied ${basename(to)}`);
 };
 
-copy(join(dirOf('tesseract.js'), 'dist/worker.min.js'), join(out, 'worker.min.js'));
+// Tesseract worker.
+const tesseract = dirOf('tesseract.js');
 
+copy(
+  join(tesseract, 'dist/worker.min.js'),
+  join(out, 'worker.min.js')
+);
+
+// Tesseract WASM cores.
 const core = dirOf('tesseract.js-core');
-for (const f of readdirSync(core)) {
-  if (f.startsWith('tesseract-core') && f.includes('lstm')) {
-    copy(join(core, f), join(out, 'core', f));
+
+for (const file of readdirSync(core)) {
+  if (file.startsWith('tesseract-core') && file.includes('lstm')) {
+    copy(join(core, file), join(out, 'core', file));
   }
 }
 
+// English and Bengali trained data.
 for (const lang of ['eng', 'ben']) {
-  const root = dirOf(`@tesseract.js-data/${lang}`);
-  const found = readdirSync(root, { recursive: true })
+  const dataRoot = dirOf(`@tesseract.js-data/${lang}`);
+
+  const found = readdirSync(dataRoot, { recursive: true })
     .map(String)
-    .filter((f) => f.endsWith(`${lang}.traineddata.gz`));
-  const pick = found.find((f) => f.includes('best_int')) ?? found[0];
-  if (!pick) throw new Error(`No trained data found for ${lang}`);
-  copy(join(root, pick), join(out, 'lang', `${lang}.traineddata.gz`));
+    .filter((file) => file.endsWith(`${lang}.traineddata.gz`));
+
+  const selected = found.find((file) => file.includes('best_int')) ?? found[0];
+
+  if (!selected) {
+    throw new Error(`No trained data found for ${lang}`);
+  }
+
+  copy(
+    join(dataRoot, selected),
+    join(out, 'lang', `${lang}.traineddata.gz`)
+  );
 }
+
+console.log('OCR assets prepared successfully.');
