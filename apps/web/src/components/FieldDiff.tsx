@@ -10,20 +10,35 @@ export interface Row {
 }
 
 export function FieldDiff({ rows }: { rows: Row[] }) {
+  if (!rows.length) return null;
+
   return (
-    <div>
+    <div className="diff-list">
       {rows.map((r) => (
-        <section key={r.name} className={`field ${r.status.toLowerCase()}`}>
-          <h3>
-            {LABELS[r.name]}: {r.status}
-          </h3>
-          <p>
-            Signed value: <b>{r.signed}</b>
-          </p>
-          <img src={r.crop} alt={`Paper area for ${LABELS[r.name]}`} />
-          <p>
-            Read from paper: {r.read || '(nothing)'} ({Math.round(r.confidence)}%)
-          </p>
+        <section key={r.name} className={`field-card ${r.status.toLowerCase()}`}>
+          <div className="field-card-head">
+            <h3>{LABELS[r.name]}</h3>
+            <div className="field-card-meta">
+              <span className="conf-pill">{Math.round(r.confidence)}% OCR confidence</span>
+              <span className={`status-pill ${r.status.toLowerCase()}`}>{r.status}</span>
+            </div>
+          </div>
+
+          <div className="field-compare">
+            <div className="field-val">
+              <span className="field-val-label">Signed in QR</span>
+              <strong>{r.signed}</strong>
+            </div>
+            <div className="field-val">
+              <span className="field-val-label">Read from paper</span>
+              <strong>{r.read || '(nothing detected)'}</strong>
+            </div>
+          </div>
+
+          <div className="field-crop-wrap">
+            <span className="field-val-label">Inspected paper crop</span>
+            <img src={r.crop} alt={`Paper area for ${LABELS[r.name]}`} />
+          </div>
         </section>
       ))}
     </div>

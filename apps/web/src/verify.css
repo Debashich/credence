@@ -1,14 +1,358 @@
-.verdict {
-  padding: 1rem;
-  border: 3px solid #c47b2b;
-  text-align: center;
-  font-family: Newsreader, Georgia, 'Times New Roman', serif;
+.verify-stage {
+  position: relative;
+  min-height: calc(100vh - 65px);
+  overflow: hidden;
+  padding: 2.5rem 1.35rem 4.5rem;
+  box-sizing: border-box;
 }
-.verdict[data-verdict='VERIFIED'] { border-color: #0a7a2f; color: #0a7a2f; }
-.verdict[data-verdict='TAMPERED'],
-.verdict[data-verdict='REVOKED'],
-.verdict[data-verdict='INVALID SIGNATURE'] { border-color: #e24b2c; color: #e24b2c; }
-.field { border-left: 6px solid #c47b2b; padding-left: .75rem; margin: 1rem 0; }
-.field.match { border-color: #0a7a2f; }
-.field.mismatch { border-color: #e24b2c; }
-.field img { max-width: 100%; border: 1px solid #eee; }
+
+.verify-mesh {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.verify-container {
+  position: relative;
+  z-index: 1;
+  max-width: 62rem;
+  margin: 0 auto;
+}
+
+.verify-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid #ececec;
+}
+
+.verify-header h1 {
+  margin: 0.35rem 0 0.55rem;
+  font-family: Newsreader, Georgia, 'Times New Roman', serif;
+  font-weight: 450;
+  font-size: clamp(2.25rem, 4vw, 3.25rem);
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: #161616;
+}
+
+.verify-sub {
+  margin: 0;
+  color: #5e5e5e;
+  max-width: 34rem;
+  line-height: 1.5;
+}
+
+.verify-header-side {
+  display: grid;
+  gap: 0.55rem;
+  justify-items: end;
+}
+
+.disclose-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.84rem;
+  font-weight: 500;
+  color: #161616;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.disclose-link svg {
+  width: 14px;
+  height: 14px;
+}
+
+.verify-pipeline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 1.35rem 0 1.65rem;
+}
+
+.pipe-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.65rem;
+  border: 1px solid #e2e2e2;
+  border-radius: 2px;
+  background: #fff;
+  font-size: 0.8rem;
+  color: #5e5e5e;
+}
+
+.pipe-step.active,
+.pipe-step.done {
+  border-color: #1c1c1c;
+  color: #161616;
+  font-weight: 500;
+}
+
+.pipe-swatch {
+  width: 9px;
+  height: 9px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.pipe-link {
+  width: 18px;
+  height: 1px;
+  background: #1a1a1a;
+  position: relative;
+  flex-shrink: 0;
+}
+
+.pipe-link::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  background: #fff;
+  border: 1.35px solid #1a1a1a;
+  transform: translate(-50%, -50%);
+}
+
+.verdict-banner {
+  margin: 0 0 1.5rem;
+  padding: 1.25rem 1.4rem;
+  border: 1px solid #c47b2b;
+  border-left: 5px solid #c47b2b;
+  border-radius: 2px;
+  background: #fdf8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.verdict-banner[data-verdict='VERIFIED'] {
+  border-color: #0a7a2f;
+  background: #f3fbf5;
+}
+
+.verdict-banner[data-verdict='TAMPERED'],
+.verdict-banner[data-verdict='REVOKED'],
+.verdict-banner[data-verdict='INVALID SIGNATURE'] {
+  border-color: #e24b2c;
+  background: #fff5f2;
+}
+
+.verdict-title {
+  margin: 0;
+  font-family: Newsreader, Georgia, 'Times New Roman', serif;
+  font-weight: 500;
+  font-size: 1.75rem;
+  letter-spacing: -0.02em;
+  color: #945611;
+}
+
+.verdict-banner[data-verdict='VERIFIED'] .verdict-title { color: #0a7a2f; }
+
+.verdict-banner[data-verdict='TAMPERED'] .verdict-title,
+.verdict-banner[data-verdict='REVOKED'] .verdict-title,
+.verdict-banner[data-verdict='INVALID SIGNATURE'] .verdict-title {
+  color: #c93d22;
+}
+
+.verdict-desc {
+  margin: 0.25rem 0 0;
+  font-size: 0.9rem;
+  color: #3a3a3a;
+}
+
+.verify-grid { display: grid; gap: 1.5rem; }
+
+.verify-card {
+  background: #fff;
+  border: 1px solid #1c1c1c;
+  border-radius: 2px;
+  padding: 1.65rem;
+  box-shadow: 7px 7px 0 #f6f1e8;
+}
+
+.verify-card.muted-card {
+  border-color: #dedede;
+  box-shadow: none;
+  background: #fcfcfc;
+}
+
+.verify-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding-bottom: 0.95rem;
+  border-bottom: 1px solid #efefef;
+  margin-bottom: 1.15rem;
+}
+
+.verify-card-head h2 {
+  margin: 0;
+  font-family: Newsreader, Georgia, 'Times New Roman', serif;
+  font-weight: 450;
+  font-size: 1.55rem;
+  letter-spacing: -0.02em;
+  color: #161616;
+}
+
+.verify-step-tag {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5e5e5e;
+}
+
+.sig-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.25rem 0 0.85rem;
+}
+
+.paper-reminder {
+  margin: 0 0 1rem;
+  padding: 0.75rem 0.95rem;
+  background: #f6f1e8;
+  border: 1px solid #eadfce;
+  border-radius: 2px;
+  font-size: 0.86rem;
+  color: #2b2b2b;
+}
+
+.corner-guide { margin-top: 1rem; display: grid; gap: 0.75rem; }
+.corner-pills { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+
+.corner-pill {
+  padding: 0.25rem 0.55rem;
+  border: 1px solid #dedede;
+  border-radius: 2px;
+  font-size: 0.78rem;
+  color: #5e5e5e;
+}
+
+.corner-pill.active {
+  border-color: #e24b2c;
+  color: #c93d22;
+  font-weight: 600;
+}
+
+.corner-pill.done {
+  border-color: #0a7a2f;
+  background: #f3fbf5;
+  color: #0a7a2f;
+}
+
+.corner-prompt { margin: 0; font-size: 0.88rem; color: #1a1a1a; }
+
+.capture-canvas {
+  width: 100%;
+  margin-top: 0.85rem;
+  border: 1px solid #1c1c1c;
+  border-radius: 2px;
+  cursor: crosshair;
+}
+
+.ocr-busy {
+  margin: 1rem 0 0;
+  padding: 0.75rem 0.95rem;
+  background: #f6f1e8;
+  border: 1px solid #eadfce;
+  border-radius: 2px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.diff-list { display: grid; gap: 1rem; margin-top: 1.25rem; }
+
+.field-card {
+  border: 1px solid #e5e5e5;
+  border-left: 5px solid #c47b2b;
+  border-radius: 2px;
+  padding: 1rem 1.15rem;
+  background: #fff;
+}
+
+.field-card.match { border-left-color: #0a7a2f; }
+.field-card.mismatch { border-left-color: #e24b2c; background: #fffafa; }
+
+.field-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.field-card-head h3 { margin: 0; font-size: 1rem; font-weight: 600; color: #161616; }
+.field-card-meta { display: flex; align-items: center; gap: 0.45rem; }
+.conf-pill { font-size: 0.76rem; color: #5e5e5e; }
+
+.status-pill {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  padding: 0.2rem 0.5rem;
+  border-radius: 2px;
+  background: #fdf8f0;
+  color: #945611;
+  border: 1px solid #e8cfa8;
+}
+
+.status-pill.match { background: #f3fbf5; color: #0a7a2f; border-color: #cbe4d2; }
+.status-pill.mismatch { background: #fff5f2; color: #c93d22; border-color: #f0b7aa; }
+
+.field-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin-bottom: 0.85rem;
+}
+
+.field-val {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.6rem 0.75rem;
+  background: #fafafa;
+  border: 1px solid #eeeeee;
+  border-radius: 2px;
+}
+
+.field-val-label {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5e5e5e;
+}
+
+.field-val strong { font-weight: 500; color: #161616; word-break: break-word; }
+.field-crop-wrap { display: grid; gap: 0.35rem; }
+
+.field-crop-wrap img {
+  max-width: 100%;
+  border: 1px solid #e6e6e6;
+  border-radius: 2px;
+  background: #fff;
+}
+
+@media (max-width: 860px) {
+  .verify-stage { padding: 1.5rem 1.05rem 3rem; }
+  .verify-header-side { justify-items: start; }
+  .verify-card { padding: 1.2rem; box-shadow: 5px 5px 0 #f6f1e8; }
+  .field-compare { grid-template-columns: 1fr; gap: 0.35rem; }
+}
