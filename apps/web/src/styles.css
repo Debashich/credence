@@ -116,6 +116,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 .sheet h2 { margin: 2rem 0 0.6rem; font-size: 1.7rem; }
 
 .sheet a { color: #1a1a1a; }
+
+.kicker {
   margin: 0;
   color: #5e5e5e;
   font-size: 0.75rem;

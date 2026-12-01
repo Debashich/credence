@@ -2,9 +2,8 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { session } from '../api';
 import { Arrow, Shell } from '../components/Shell';
+import { Blocks, mid, pathOf, type Block } from '../components/MeshPrimitives';
 import '../home.css';
-
-type Block = [number, number, number, number, string, number];
 
 const LEFT: Block[] = [
   [0, 18, 72, 84, '#4d82f2', 1],
@@ -72,10 +71,6 @@ const BRIDGES: Block[] = [
   [1328, 352, 48, 38, '#5c90f6', 0.62],
   [1284, 258, 42, 36, '#c4b0ea', 0.58],
 ];
-
-function mid(block: Block): [number, number] {
-  return [block[0] + block[2] / 2, block[1] + block[3] / 2];
-}
 
 const RISE: Block[] = [
   [520, 648, 36, 30, '#d5e4ff', 0.55],
@@ -153,20 +148,6 @@ export function Home() {
       </section>
     </Shell>
   );
-}
-
-function Blocks({ items }: { items: Block[] }) {
-  return (
-    <g>
-      {items.map(([x, y, w, h, fill, opacity], i) => (
-        <rect key={i} x={x} y={y} width={w} height={h} fill={fill} opacity={opacity} />
-      ))}
-    </g>
-  );
-}
-
-function pathOf(blocks: Block[]) {
-  return blocks.map(mid).map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x} ${y}`).join(' ');
 }
 
 function Mesh() {
