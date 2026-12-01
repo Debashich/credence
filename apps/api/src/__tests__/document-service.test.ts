@@ -39,10 +39,12 @@ let approverActor: Actor;
 let issuerActor: Actor;
 
 const validFields: Fields = {
+  kind: 'income',
   certificateNo: 'RC-2026-TEST',
   holderName: 'শ্রেয়সী দত্ত',
   guardianName: 'রবীন্দ্রনাথ ভট্টাচার্য্য',
   address: 'ওয়ার্ড ৫, জলপাইগুড়ি',
+  particular: '7000',
   issueDate: '2026-11-28',
 };
 

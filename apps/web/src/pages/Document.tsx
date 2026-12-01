@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FIELD_NAMES, LABELS } from '@credence/shared';
+import { FIELD_NAMES, FIELD_NAMES_V1, KIND_LABEL, LABELS, particularLabel } from '@credence/shared';
 import { RevokeButton } from '../components/RevokeButton';
 import { TrustPanel } from '../components/TrustPanel';
 import { downloadPdf, get, post, session, type Doc } from '../api';
@@ -108,7 +108,12 @@ export function DocumentPage() {
 
           <header className="desk-header">
             <div>
-              <p className="kicker">Certificate record · {role || 'officer'}</p>
+              <p className="kicker">
+                {doc.fields.kind === 'income' || doc.fields.kind === 'domicile'
+                  ? KIND_LABEL[doc.fields.kind]
+                  : 'Certificate record'}{' '}
+                · {role || 'officer'}
+              </p>
               <div className="doc-title-row">
                 <h1>{doc.fields.certificateNo}</h1>
                 <span className="status-badge" data-status={doc.status}>
@@ -216,10 +221,14 @@ export function DocumentPage() {
                 <span className="desk-tag">Committed Data</span>
               </div>
               <dl className="signed-fields">
-                {FIELD_NAMES.map((n) => (
+                {(doc.fields.kind ? FIELD_NAMES : FIELD_NAMES_V1).map((n) => (
                   <div key={n}>
-                    <dt>{LABELS[n]}</dt>
-                    <dd>{doc.fields[n]}</dd>
+                    <dt>{n === 'particular' ? particularLabel(doc.fields.kind) : LABELS[n]}</dt>
+                    <dd>
+                      {n === 'kind' && (doc.fields.kind === 'income' || doc.fields.kind === 'domicile')
+                        ? KIND_LABEL[doc.fields.kind]
+                        : doc.fields[n]}
+                    </dd>
                   </div>
                 ))}
                 <div>

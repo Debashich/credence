@@ -2,9 +2,12 @@ import { z } from 'zod';
 import { canonical } from './canonical.js';
 import {
   CERTIFICATE_VERSION,
-  FIELD_NAMES,
+  certificateVersionOf,
+  fieldNamesOf,
+  namesForVersion,
   ROLES,
   type Fields,
+  type FieldsV1,
   type Role,
 } from './certificate.js';
 import { verifyBytes } from './crypto.js';
@@ -37,8 +40,8 @@ export const EnvelopeSchema = z
     v: z.literal(1),
     d: z.string().min(1),
     cv: z.number().int().positive(),
-    f: z.array(z.string()).length(FIELD_NAMES.length),
-    x: z.array(z.string()).length(FIELD_NAMES.length),
+    f: z.array(z.string()).min(1),
+    x: z.array(z.string()).min(1),
     r: z.string().min(1),
     s: z.array(z.tuple([z.string(), z.string(), z.string(), z.string()])),
   })
@@ -70,9 +73,10 @@ export const stepPayload = (
   merkleRoot: string,
   s: Omit<StepSignature, 'signature'>,
   prevSignature: string | null,
+  certificateVersion = CERTIFICATE_VERSION,
 ) => ({
   type: 'credence.step',
-  certificateVersion: CERTIFICATE_VERSION,
+  certificateVersion,
   docId,
   merkleRoot,
   role: s.role,
@@ -82,9 +86,14 @@ export const stepPayload = (
   prevSignature,
 });
 
-export const finalPayload = (docId: string, merkleRoot: string, pdfHash: string) => ({
+export const finalPayload = (
+  docId: string,
+  merkleRoot: string,
+  pdfHash: string,
+  certificateVersion = CERTIFICATE_VERSION,
+) => ({
   type: 'credence.final',
-  certificateVersion: CERTIFICATE_VERSION,
+  certificateVersion,
   docId,
   merkleRoot,
   pdfHash,
@@ -92,17 +101,19 @@ export const finalPayload = (docId: string, merkleRoot: string, pdfHash: string)
 
 export function buildEnvelope(
   docId: string,
-  fields: Fields,
+  fields: Fields | FieldsV1,
   salts: string[],
   root: string,
   sigs: StepSignature[],
 ): string {
+  const record = fields as Record<string, string>;
+  const names = fieldNamesOf(record);
   const env: Envelope = {
     t: 'credence',
     v: 1,
     d: docId,
-    cv: CERTIFICATE_VERSION,
-    f: FIELD_NAMES.map(n => fields[n]),
+    cv: certificateVersionOf(record),
+    f: names.map(n => record[n]),
     x: salts,
     r: root,
     s: sigs.map(s => [s.signerId, s.keyId, s.signedAt, s.signature]),
@@ -122,7 +133,7 @@ export function estimateQrBytes(fields: Fields): number {
   const text = buildEnvelope(
     '0'.repeat(36),
     fields,
-    FIELD_NAMES.map(() => 'A'.repeat(22)),
+    fieldNamesOf(fields).map(() => 'A'.repeat(22)),
     'A'.repeat(43),
     [sig, sig, sig, sig],
   );
@@ -159,13 +170,14 @@ export async function verifyEnvelope(
       return fail('Unsupported format');
     }
     const env = parsedEnv.data as Envelope;
-    if (env.t !== 'credence' || env.v !== 1 || env.cv !== CERTIFICATE_VERSION) {
+    const names = namesForVersion(env.cv);
+    if (env.t !== 'credence' || env.v !== 1 || !names) {
       return fail('Unsupported format');
     }
-    if (env.f.length !== FIELD_NAMES.length || env.x.length !== FIELD_NAMES.length) {
+    if (env.f.length !== names.length || env.x.length !== names.length) {
       return fail('Wrong field count');
     }
-    const fields = Object.fromEntries(FIELD_NAMES.map((n, i) => [n, env.f[i]])) as Fields;
+    const fields = Object.fromEntries(names.map((n, i) => [n, env.f[i]])) as Fields | FieldsV1;
     if ((await commit(fields, env.x)).root !== env.r) return fail('Fields do not match root');
     if (env.s.length !== ROLES.length) return fail('Need four signatures');
     if (new Set(env.s.map(s => s[0])).size !== ROLES.length) return fail('Repeated signer');
@@ -178,7 +190,7 @@ export async function verifyEnvelope(
       if (signedAt < k.createdAt || (k.retiredAt && signedAt > k.retiredAt)) {
         return fail(`${role} key was not active`);
       }
-      const payload = stepPayload(env.d, env.r, { role, signerId, keyId, signedAt }, prev);
+      const payload = stepPayload(env.d, env.r, { role, signerId, keyId, signedAt }, prev, env.cv);
       if (!(await verifyBytes(payload, signature, k.publicKey))) {
         return fail(`Bad ${role} signature`);
       }

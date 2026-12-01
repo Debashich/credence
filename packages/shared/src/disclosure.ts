@@ -1,6 +1,6 @@
 // Shows chosen fields only. Works because all four roles signed the Merkle root.
 import { z } from 'zod';
-import { FIELD_NAMES, ROLES, type FieldName } from './certificate.js';
+import { namesForVersion, ROLES, type FieldName } from './certificate.js';
 import { leafHash, merkleRoot } from './merkle.js';
 import { stepPayload, verifyBytes, type Envelope, type TrustedKey } from './envelope.js';
 
@@ -23,16 +23,23 @@ const DisclosureSchema = z.object({
   v: z.literal(1),
   d: z.string().min(1),
   r: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
-  fields: z.array(FieldSchema).length(FIELD_NAMES.length),
+  fields: z.array(FieldSchema).min(1),
   s: z.array(SignatureSchema),
 }).strict();
 
+function namesOf(count: number) {
+  const version = count === 5 ? 1 : count === 7 ? 2 : 0;
+  return namesForVersion(version);
+}
+
 export async function disclose(env: Envelope, show: FieldName[]): Promise<Disclosure> {
-  const allowed = new Set<string>(FIELD_NAMES);
+  const names = namesOf(env.f.length);
+  if (!names) throw new Error('Unknown field requested');
+  const allowed = new Set<string>(names);
   if (show.some(name => !allowed.has(name))) throw new Error('Unknown field requested');
-  const selected = new Set(show);
+  const selected = new Set<string>(show);
   const fields: Disclosure['fields'] = [];
-  for (const [index, name] of FIELD_NAMES.entries()) {
+  for (const [index, name] of names.entries()) {
     fields.push(selected.has(name)
       ? { value: env.f[index], salt: env.x[index] }
       : { hash: await leafHash(name, env.f[index], env.x[index]) });
@@ -41,7 +48,7 @@ export async function disclose(env: Envelope, show: FieldName[]): Promise<Disclo
 }
 
 export type DisclosureResult =
-  | { ok: true; docId: string; shown: Partial<Record<FieldName, string>> }
+  | { ok: true; docId: string; shown: Partial<Record<FieldName, string>>; names: FieldName[] }
   | { ok: false; reason: string };
 
 export async function verifyDisclosure(
@@ -53,10 +60,12 @@ export async function verifyDisclosure(
     const parsed = DisclosureSchema.safeParse(JSON.parse(text));
     if (!parsed.success) return fail('Unreadable data');
     const disclosure = parsed.data;
+    const names = namesOf(disclosure.fields.length);
+    if (!names) return fail('Wrong field count');
     const shown: Partial<Record<FieldName, string>> = {};
     const leaves: string[] = [];
 
-    for (const [index, name] of FIELD_NAMES.entries()) {
+    for (const [index, name] of names.entries()) {
       const field = disclosure.fields[index];
       if ('value' in field) {
         shown[name] = field.value;
@@ -86,13 +95,14 @@ export async function verifyDisclosure(
         disclosure.r,
         { role, signerId, keyId, signedAt },
         previous,
+        names.length === 5 ? 1 : 2,
       );
       if (!(await verifyBytes(payload, signature, key.publicKey))) {
         return fail(`Bad ${role} signature`);
       }
       previous = signature;
     }
-    return { ok: true, docId: disclosure.d, shown };
+    return { ok: true, docId: disclosure.d, shown, names: [...names] };
   } catch {
     return fail('Unreadable data');
   }

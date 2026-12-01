@@ -2,6 +2,7 @@ import type { Prisma } from '@prisma/client';
 import {
   alteredFields,
   buildEnvelope,
+  certificateVersionOf,
   commit,
   estimateQrBytes,
   finalPayload,
@@ -70,8 +71,9 @@ export async function advance(docId: string, action: Action, actor: Actor) {
     keyId: key.id,
     signedAt: new Date().toISOString(),
   };
+  const version = certificateVersionOf(fields);
   const signature = signData(
-    stepPayload(docId, doc.merkleRoot, mine, chain.at(-1)?.signature ?? null),
+    stepPayload(docId, doc.merkleRoot, mine, chain.at(-1)?.signature ?? null, version),
     privateKey,
   );
 
@@ -85,6 +87,9 @@ export async function advance(docId: string, action: Action, actor: Actor) {
       }
     | undefined;
   if (action === 'issue') {
+    if (version !== 2) {
+      throw new WorkflowError('This draft uses the previous certificate format. Create it again.');
+    }
     const all: StepSignature[] = [...chain, { ...mine, signature }];
     const qr = buildEnvelope(docId, fields, salts, doc.merkleRoot, all);
     const pdf = await renderPdf(fields, qr);
@@ -93,7 +98,7 @@ export async function advance(docId: string, action: Action, actor: Actor) {
       pdf: new Uint8Array(pdf),
       pdfHash,
       finalKeyId: key.id,
-      finalSignature: signData(finalPayload(docId, doc.merkleRoot, pdfHash), privateKey),
+      finalSignature: signData(finalPayload(docId, doc.merkleRoot, pdfHash, version), privateKey),
     };
   }
 

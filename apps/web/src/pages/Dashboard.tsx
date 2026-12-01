@@ -1,6 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CERTIFICATE_VERSION, FIELD_NAMES, LABELS, type FieldName } from '@credence/shared';
+import {
+  CERTIFICATE_VERSION,
+  KIND_LABEL,
+  LABELS,
+  particularLabel,
+  type CertificateKind,
+  type FieldName,
+} from '@credence/shared';
 import { get, post, session, type Doc } from '../api';
 import { Arrow, Shell } from '../components/Shell';
 import { CornerMesh, type Block } from '../components/MeshPrimitives';
@@ -27,12 +34,32 @@ const ROLES = [
   { key: 'issuer', label: 'Issuer', color: '#6d5bd0' },
 ];
 
-const PLACEHOLDERS: Record<FieldName, string> = {
-  certificateNo: 'RC-2026-0001',
-  holderName: 'Holder full name (Bengali or English)',
-  guardianName: 'Father / Guardian full name',
-  address: 'Village / Ward, District, State',
-  issueDate: 'YYYY-MM-DD',
+const FORM_FIELDS: FieldName[] = [
+  'certificateNo',
+  'holderName',
+  'guardianName',
+  'address',
+  'particular',
+  'issueDate',
+];
+
+const PLACEHOLDERS: Record<CertificateKind, Partial<Record<FieldName, string>>> = {
+  income: {
+    certificateNo: 'INC-2026-0001',
+    holderName: 'Holder full name (Bengali or English)',
+    guardianName: 'Father / guardian full name',
+    address: 'Village, post office, police station, district, PIN',
+    particular: '7000',
+    issueDate: 'YYYY-MM-DD',
+  },
+  domicile: {
+    certificateNo: 'DOM-2026-0001',
+    holderName: 'Holder full name (Bengali or English)',
+    guardianName: 'Father / guardian full name',
+    address: 'Village, post office, police station, PIN',
+    particular: 'Purba Medinipur',
+    issueDate: 'YYYY-MM-DD',
+  },
 };
 
 const MAX_LENGTHS: Partial<Record<FieldName, number>> = {
@@ -40,6 +67,7 @@ const MAX_LENGTHS: Partial<Record<FieldName, number>> = {
   holderName: 60,
   guardianName: 60,
   address: 120,
+  particular: 40,
 };
 
 const LEFT_BLOCKS: Block[] = [
@@ -71,6 +99,7 @@ export function Dashboard() {
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [kind, setKind] = useState<CertificateKind>('income');
 
   useEffect(() => {
     get<Doc[]>('/documents').then(setDocs).catch((e) => setError(e.message));
@@ -115,7 +144,11 @@ export function Dashboard() {
                 {d.fields.certificateNo}
               </Link>
               <div className="doc-row-meta">
-                {d.fields.holderName} · {new Date(d.createdAt).toLocaleDateString()}
+                {d.fields.holderName}
+                {d.fields.kind === 'income' || d.fields.kind === 'domicile'
+                  ? ` · ${KIND_LABEL[d.fields.kind]}`
+                  : ''}{' '}
+                · {new Date(d.createdAt).toLocaleDateString()}
               </div>
             </div>
             <div className="doc-row-side">
@@ -242,15 +275,27 @@ export function Dashboard() {
                   <span className="desk-tag">Schema v{CERTIFICATE_VERSION}</span>
                 </div>
                 <form className="desk-form" onSubmit={create}>
-                  {FIELD_NAMES.map((name) => (
+                  <label>
+                    Certificate
+                    <select
+                      name="kind"
+                      value={kind}
+                      onChange={(e) => setKind(e.target.value as CertificateKind)}
+                    >
+                      <option value="income">Income certificate</option>
+                      <option value="domicile">Domicile certificate</option>
+                    </select>
+                  </label>
+                  {FORM_FIELDS.map((name) => (
                     <label key={name}>
-                      {LABELS[name]}
+                      {name === 'particular' ? particularLabel(kind) : LABELS[name]}
                       <input
                         name={name}
                         required
                         type={name === 'issueDate' ? 'date' : 'text'}
-                        maxLength={MAX_LENGTHS[name]}
-                        placeholder={PLACEHOLDERS[name]}
+                        inputMode={kind === 'income' && name === 'particular' ? 'numeric' : undefined}
+                        maxLength={name === 'particular' && kind === 'income' ? 7 : MAX_LENGTHS[name]}
+                        placeholder={PLACEHOLDERS[kind][name]}
                       />
                     </label>
                   ))}

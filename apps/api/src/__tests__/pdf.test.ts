@@ -4,10 +4,12 @@ import type { Fields } from '@credence/shared';
 import { buildHtml, fontFace, renderPdf } from '../pdf/render.js';
 
 const sampleFields: Fields = {
-  certificateNo: 'RC-2026-0001',
+  kind: 'income',
+  certificateNo: 'INC-2026-0001',
   holderName: 'শ্রেয়সী দত্ত',
   guardianName: 'রবীন্দ্রনাথ ভট্টাচার্য্য',
   address: 'ওয়ার্ড ৫, জলপাইগুড়ি, পশ্চিমবঙ্গ ৭৩৫১০১',
+  particular: '7000',
   issueDate: '2026-11-28',
 };
 
@@ -30,12 +32,13 @@ test('pdf: buildHtml generates HTML with embedded font, QR code and escaped fiel
   const html = await buildHtml(fieldsWithSpecialChars, 'test-qr-content', '/* font css */');
 
   assert.ok(html.includes('/* font css */'));
-  assert.ok(html.includes('<h1>Residence Certificate (DEMO)</h1>'));
+  assert.ok(html.includes('Income Certificate'));
+  assert.ok(html.includes('Rupees Seven Thousand Only'));
   assert.ok(html.includes('data:image/png;base64,')); // QR data URL
   assert.ok(html.includes('Test &amp; Name &lt;with&gt; &quot;quotes&quot;'));
   assert.ok(!html.includes('Test & Name <with> "quotes"'));
   assert.ok(html.includes('Certificate No.'));
-  assert.ok(html.includes('RC-2026-0001'));
+  assert.ok(html.includes('INC-2026-0001'));
 });
 
 test('pdf: renderPdf produces valid A4 PDF buffer', async () => {
