@@ -20,7 +20,7 @@ export async function renderPdfFirstPage(
   try {
     const firstPage = await pdf.getPage(1);
     const baseViewport = firstPage.getViewport({ scale: 1 });
-    const scale = Math.min(3, maxDimension / Math.max(baseViewport.width, baseViewport.height));
+    const scale = Math.min(4, maxDimension / Math.max(baseViewport.width, baseViewport.height));
     const viewport = firstPage.getViewport({ scale });
 
     const canvas = document.createElement('canvas');
