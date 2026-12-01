@@ -26,8 +26,6 @@
     "seed": "tsx --env-file=.env prisma/seed.ts"
   },
   "devDependencies": {
-    "@tesseract.js-data/ben": "^1.0.0",
-    "@tesseract.js-data/eng": "^1.0.0",
     "@types/node": "^22.13.0",
     "prisma": "^6.4.1",
     "tsx": "^4.19.3",

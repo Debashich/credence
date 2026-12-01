@@ -19,8 +19,8 @@ mkdirSync(join(out, 'core'), { recursive: true });
 mkdirSync(join(out, 'lang'), { recursive: true });
 
 // Resolve the actual package root, not its entry-file directory.
-function dirOf(name) {
-  let current = dirname(require.resolve(name));
+function dirOf(name, resolver = require) {
+  let current = dirname(resolver.resolve(name));
   const filesystemRoot = parse(current).root;
 
   while (current !== filesystemRoot) {
@@ -57,8 +57,11 @@ copy(
   join(out, 'worker.min.js')
 );
 
-// Tesseract WASM cores.
-const core = dirOf('tesseract.js-core');
+// Tesseract WASM cores (may be hoisted to root or nested under tesseract.js).
+const core = dirOf(
+  'tesseract.js-core',
+  createRequire(join(tesseract, 'package.json'))
+);
 
 for (const file of readdirSync(core)) {
   if (file.startsWith('tesseract-core') && file.includes('lstm')) {
