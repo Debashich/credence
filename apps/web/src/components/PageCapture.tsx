@@ -6,7 +6,11 @@ const ORDER = ['top-left', 'top-right', 'bottom-right', 'bottom-left'] as const;
 const OUT_W = 1654;
 const OUT_H = 2339; // A4 at about 200 dpi
 
-export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) => void }) {
+export function PageCapture({
+  onReady,
+}: {
+  onReady: (page: HTMLCanvasElement, file?: File) => void;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = useRef<ImageBitmap | null>(null);
   const [corners, setCorners] = useState<Pt[]>([]);
@@ -44,7 +48,7 @@ export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) =>
           height: OUT_H,
         });
         page.getContext('2d')!.drawImage(rendered, 0, 0, OUT_W, OUT_H);
-        onReady(page);
+        onReady(page, file);
         return;
       }
 
@@ -100,7 +104,7 @@ export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) =>
         <span className="upload-hint">
           {fileName
             ? `Selected: ${fileName} — page 1 is inspected for PDFs.`
-            : 'PDFs run OCR automatically on page 1. For photos, tap all 4 corners of the paper.'}
+            : 'A PDF is read from its text, then by OCR if a field is missing. For a photo, tap the four corners of the paper.'}
         </span>
         <input
           type="file"

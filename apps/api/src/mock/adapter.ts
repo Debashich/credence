@@ -12,10 +12,12 @@ export const MockApplication = z.object({
 export function toFields(input: unknown) {
   const application = MockApplication.parse(input);
   return CertificateFields.parse({
+    kind: 'domicile',
     certificateNo: `MOCK-${application.applicationNo}`,
     holderName: application.applicant.name,
     guardianName: application.applicant.guardian,
     address: `${application.residence.line}, ${application.residence.district}`,
+    particular: application.residence.district,
     issueDate: application.receivedOn,
   });
 }

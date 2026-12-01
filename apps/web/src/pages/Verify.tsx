@@ -1,17 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   compareField,
   FIELD_NAMES,
   LABELS,
+  namesForVersion,
+  regionsFor,
   verdict,
   verifyEnvelope,
   type Envelope,
+  type FieldName,
   type TrustBundle,
   type Verdict,
 } from '@credence/shared';
 import { loadTrust } from '../trust';
 import { readFields } from '../ocr';
+import { isPdfFile, readPdfRegions, renderPdfFirstPage } from '../pdfPage';
 import { QrScanner } from '../components/QrScanner';
 import { PageCapture } from '../components/PageCapture';
 import { FieldDiff, type Row } from '../components/FieldDiff';
@@ -56,48 +60,103 @@ export function Verify() {
   const [rows, setRows] = useState<Row[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [fromPdf, setFromPdf] = useState(false);
+  const readGen = useRef(0);
 
   useEffect(() => {
     loadTrust().then(setTrust).catch((e) => setError(e.message));
   }, []);
 
-  async function onQr(text: string) {
+  async function inspect(
+    envelope: Envelope,
+    source: { file?: File; page?: HTMLCanvasElement },
+  ) {
+    const gen = ++readGen.current;
+    setBusy(true);
+    setError('');
+    setRows([]);
+    setFromPdf(false);
+    const names = namesForVersion(envelope.cv) ?? FIELD_NAMES;
+    const regions = regionsFor(envelope.cv);
+    try {
+      if (source.file && isPdfFile(source.file)) {
+        setFromPdf(true);
+        try {
+          const text = await readPdfRegions(source.file, regions);
+          if (readGen.current !== gen) return;
+          if (names.every((name) => text[name]?.trim())) {
+            setRows(
+              names.map((name, i) => ({
+                name,
+                signed: envelope.f[i],
+                read: text[name],
+                confidence: 100,
+                crop: '',
+                source: 'text' as const,
+                status: compareField(envelope.f[i], text[name], 100),
+              })),
+            );
+            return;
+          }
+        } catch {
+          // A damaged text layer still leaves the page image for OCR.
+        }
+      }
+
+      const page = source.page ?? (source.file ? await renderPdfFirstPage(source.file, 2400) : undefined);
+      if (readGen.current !== gen) return;
+      if (!page) return;
+      const read = await readFields(page, names, regions);
+      if (readGen.current !== gen) return;
+      setRows(
+        names.map((name, i) => ({
+          name,
+          signed: envelope.f[i],
+          read: read[name as FieldName].text,
+          confidence: read[name as FieldName].confidence,
+          crop: read[name as FieldName].crop,
+          source: 'ocr' as const,
+          status: compareField(
+            envelope.f[i],
+            read[name as FieldName].text,
+            read[name as FieldName].confidence,
+          ),
+        })),
+      );
+    } catch (e) {
+      if (readGen.current !== gen) return;
+      setError(`Could not read the page: ${(e as Error).message ?? e}`);
+    } finally {
+      if (readGen.current === gen) setBusy(false);
+    }
+  }
+
+  async function onQr(text: string, file?: File) {
+    const gen = ++readGen.current;
     setEnv(undefined);
     setRows([]);
+    setFromPdf(false);
     setInvalid('');
     setError('');
     try {
       const latest = await loadTrust();
       setTrust(latest);
       const result = await verifyEnvelope(text, latest.keys);
-      if (result.ok) setEnv(result.env);
-      else setInvalid(result.reason);
+      if (!result.ok) {
+        setInvalid(result.reason);
+        return;
+      }
+      setEnv(result.env);
+      if (file && isPdfFile(file)) await inspect(result.env, { file });
+      else if (readGen.current === gen) setBusy(false);
     } catch (e) {
       setError((e as Error).message);
     }
   }
 
-  async function onPage(page: HTMLCanvasElement) {
+  function onPage(page: HTMLCanvasElement, file?: File) {
     if (!env) return;
-    setBusy(true);
-    setError('');
-    setRows([]);
-    try {
-      const read = await readFields(page);
-      setRows(
-        FIELD_NAMES.map((name, i) => ({
-          name,
-          signed: env.f[i],
-          read: read[name].text,
-          confidence: read[name].confidence,
-          crop: read[name].crop,
-          status: compareField(env.f[i], read[name].text, read[name].confidence),
-        })),
-      );
-    } catch (e) {
-      setError(`Could not read the page: ${(e as Error).message ?? e}`);
-    }
-    setBusy(false);
+    void inspect(env, { page, file });
   }
 
   const revoked = !!env && !!trust?.revoked.includes(env.d);
@@ -198,7 +257,7 @@ export function Verify() {
                   </div>
 
                   <dl className="signed-fields">
-                    {FIELD_NAMES.map((n, i) => (
+                    {(namesForVersion(env.cv) ?? FIELD_NAMES).map((n, i) => (
                       <div key={n}>
                         <dt>{LABELS[n]}</dt>
                         <dd>{env.f[i]}</dd>
@@ -213,19 +272,20 @@ export function Verify() {
               <section className="verify-card">
                 <div className="verify-card-head">
                   <h2>2. Check the printed page</h2>
-                  <span className="verify-step-tag">Offline Tesseract OCR</span>
+                  <span className="verify-step-tag">Text layer or OCR</span>
                 </div>
 
                 <p className="paper-reminder">
-                  The check is not complete until the printed paper or PDF page is read and compared
-                  against the signed QR values above.
+                  {fromPdf
+                    ? 'The PDF from step 1 is compared with the signed fields. Photograph the paper below only when you are checking a printout.'
+                    : 'The check is not complete until the printed paper or PDF page is read and compared against the signed QR values above.'}
                 </p>
 
                 <PageCapture key={env.d} onReady={onPage} />
 
                 {busy && (
                   <p className="ocr-busy">
-                    Reading Bengali and English certificate fields from the page…
+                    Reading the certificate fields from the page…
                   </p>
                 )}
 

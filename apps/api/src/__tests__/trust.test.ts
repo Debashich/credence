@@ -179,10 +179,12 @@ test('signed log confirms roots and detects edits', async t => {
 
 test('selective disclosure verifies shown fields without revealing hidden values', async () => {
   const fields: Fields = {
+    kind: 'income',
     certificateNo: 'RC-1',
     holderName: 'Rina Das',
     guardianName: 'Amal Das',
     address: 'Jalpaiguri',
+    particular: '7000',
     issueDate: '2026-11-28',
   };
   const { commitments, root } = await commit(fields);
@@ -293,10 +295,12 @@ test('proof endpoint reports missing timestamps and anchors honestly', async t =
     { id: issuer.id, role: issuer.role },
   ];
   const fields: Fields = {
+    kind: 'domicile',
     certificateNo: `PROOF-${randomUUID()}`,
     holderName: 'Test Holder',
     guardianName: 'Test Guardian',
     address: 'Test Address',
+    particular: 'Jalpaiguri',
     issueDate: '2026-11-28',
   };
   const { id } = await createDocument(fields, actors[0]);

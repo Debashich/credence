@@ -1,5 +1,5 @@
 import { canonical } from './canonical.js';
-import { FIELD_NAMES, type FieldName, type Fields } from './certificate.js';
+import { fieldNamesOf, type FieldName, type Fields, type FieldsV1 } from './certificate.js';
 
 export interface Commitment {
   name: FieldName;
@@ -60,13 +60,14 @@ export async function merkleRoot(leaves: string[]): Promise<string> {
 }
 
 export async function commit(
-  fields: Fields,
+  fields: Fields | FieldsV1,
   salts?: string[],
 ): Promise<{ commitments: Commitment[]; root: string }> {
+  const record = fields as Record<string, string>;
   const commitments: Commitment[] = [];
-  for (const [i, name] of FIELD_NAMES.entries()) {
+  for (const [i, name] of fieldNamesOf(record).entries()) {
     const salt = salts?.[i] ?? newSalt();
-    commitments.push({ name, salt, hash: await leafHash(name, fields[name], salt) });
+    commitments.push({ name, salt, hash: await leafHash(name, record[name], salt) });
   }
   return { commitments, root: await merkleRoot(commitments.map(c => c.hash)) };
 }

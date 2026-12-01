@@ -23,10 +23,12 @@ import { signData } from '../crypto/sign.js';
 process.env.KEY_ENCRYPTION_KEY = randomBytes(32).toString('base64');
 
 const fields: Fields = {
+  kind: 'income',
   certificateNo: 'RC-1',
   holderName: 'রিনা দাস',
   guardianName: 'অমল দাস',
   address: 'জলপাইগুড়ি',
+  particular: '7000',
   issueDate: '2026-11-28',
 };
 

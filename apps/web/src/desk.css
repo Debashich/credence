@@ -313,7 +313,8 @@
   color: #1a1a1a;
 }
 
-.desk-form input {
+.desk-form input,
+.desk-form select {
   width: 100%;
 }
 

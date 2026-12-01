@@ -3,6 +3,7 @@ export * from './certificate.js';
 export * from './merkle.js';
 export * from './envelope.js';
 export * from './template.js';
+export * from './pageText.js';
 export * from './crypto.js';
 export * from './trust.js';
 export * from './compare.js';

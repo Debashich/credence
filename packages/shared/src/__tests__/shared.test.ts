@@ -23,6 +23,7 @@ import {
   PAGE,
   REGIONS,
   LABELS,
+  rupeesInWords,
   sha256Hex,
   type Fields,
   type StepSignature,
@@ -78,10 +79,12 @@ test('canonical: strict rejection of invalid or unsafe types', () => {
 
 test('certificate: schema validation and date constraints', () => {
   const valid: Fields = {
+    kind: 'income',
     certificateNo: 'CERT-001',
     holderName: 'Alice Smith',
     guardianName: 'Bob Smith',
     address: '123 Main St, City',
+    particular: '7000',
     issueDate: '2026-11-28',
   };
 
@@ -101,12 +104,20 @@ test('certificate: schema validation and date constraints', () => {
   assert.equal(isCalendarDate('2026-04-31'), false); // April has 30 days
   assert.equal(isCalendarDate('28-11-2026'), false); // wrong format
   assert.equal(isCalendarDate('invalid'), false);
+  assert.equal(
+    CertificateFields.safeParse({ ...valid, kind: 'income', particular: '7,000' }).success,
+    false,
+  );
+  assert.equal(rupeesInWords('7000'), 'Rupees Seven Thousand Only');
+  assert.equal(rupeesInWords('100000'), 'Rupees One Lakh Only');
 });
 
 test('commitments: generation and alteredFields detection', async () => {
   const fields: Fields = {
+    kind: 'income',
     certificateNo: 'CERT-100',
     holderName: 'Debashish Sinha',
+    particular: '7000',
     guardianName: 'Guardian Name',
     address: 'Kolkata, WB',
     issueDate: '2026-11-28',
@@ -229,10 +240,12 @@ test('crypto: Ed25519 signing and verification with WebCrypto', async () => {
 
 test('envelope: build, QR size estimation, and payload schemas', async () => {
   const fields: Fields = {
+    kind: 'domicile',
     certificateNo: 'RC-1',
     holderName: 'রিনা দাস',
     guardianName: 'অমল দাস',
     address: 'জলপাইগুড়ি',
+    particular: 'জলপাইগুড়ি',
     issueDate: '2026-11-28',
   };
 

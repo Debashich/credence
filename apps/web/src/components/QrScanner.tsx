@@ -1,7 +1,17 @@
 import { useState } from 'react';
 import { BrowserQRCodeReader } from '@zxing/browser';
 import { DecodeHintType } from '@zxing/library';
-import { isPdfFile, renderPdfFirstPage } from '../pdfPage';
+import jsQR from 'jsqr';
+import { isPdfFile, renderPdfFirstPage, renderPdfRegion, type PdfBox } from '../pdfPage';
+
+// Specimen code, then the larger code used on earlier certificates. Each box
+// includes the surrounding paper so the QR has a quiet zone.
+const PDF_QR_ZONES: PdfBox[] = [
+  // Covers the 58 mm code on certificates already issued, and the 76 mm code
+  // issued from now on. The box stays inside the page border.
+  { x: 12, y: 190, w: 84, h: 84 },
+  { x: 50, y: 160, w: 110, h: 110 },
+];
 
 function cropCanvas(
   src: HTMLCanvasElement,
@@ -19,6 +29,13 @@ function cropCanvas(
   out.height = sh;
   out.getContext('2d')!.drawImage(src, sx, sy, sw, sh, 0, 0, sw, sh);
   return out;
+}
+
+function readQr(canvas: HTMLCanvasElement): string | undefined {
+  const image = canvas.getContext('2d', { willReadFrequently: true })
+    ?.getImageData(0, 0, canvas.width, canvas.height);
+  if (!image) return;
+  return jsQR(image.data, image.width, image.height, { inversionAttempts: 'dontInvert' })?.data;
 }
 
 function decodeCanvasMultiPass(reader: BrowserQRCodeReader, canvas: HTMLCanvasElement): string {
@@ -39,7 +56,7 @@ function decodeCanvasMultiPass(reader: BrowserQRCodeReader, canvas: HTMLCanvasEl
   throw lastErr;
 }
 
-export function QrScanner({ onRead }: { onRead: (text: string) => void }) {
+export function QrScanner({ onRead }: { onRead: (text: string, file?: File) => void }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [fileName, setFileName] = useState('');
@@ -56,8 +73,16 @@ export function QrScanner({ onRead }: { onRead: (text: string) => void }) {
       const hints = new Map([[DecodeHintType.TRY_HARDER, true]]);
       const reader = new BrowserQRCodeReader(hints);
       if (isPdfFile(file)) {
-        const pageCanvas = await renderPdfFirstPage(file, 3200);
-        onRead(decodeCanvasMultiPass(reader, pageCanvas));
+        let decoded: string | undefined;
+        for (const zone of PDF_QR_ZONES) {
+          decoded = readQr(await renderPdfRegion(file, zone, 4));
+          if (decoded) break;
+        }
+        if (!decoded) {
+          const pageCanvas = await renderPdfFirstPage(file, 3200);
+          decoded = readQr(pageCanvas) ?? decodeCanvasMultiPass(reader, pageCanvas);
+        }
+        onRead(decoded, file);
         return;
       }
 

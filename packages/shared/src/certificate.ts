@@ -3,10 +3,14 @@ import { z } from 'zod';
 export const ROLES = ['drafter', 'reviewer', 'approver', 'issuer'] as const;
 export type Role = (typeof ROLES)[number];
 
-export const CERTIFICATE_VERSION = 1;
+// Version 1 certificates use the original five fields. Version 2 appends kind and particular.
+export const CERTIFICATE_VERSION = 2;
+
+export const CERTIFICATE_KINDS = ['income', 'domicile'] as const;
+export type CertificateKind = (typeof CERTIFICATE_KINDS)[number];
 
 // This order is part of the QR format. Do not reorder without a new version.
-export const FIELD_NAMES = [
+export const FIELD_NAMES_V1 = [
   'certificateNo',
   'holderName',
   'guardianName',
@@ -14,8 +18,26 @@ export const FIELD_NAMES = [
   'issueDate',
 ] as const;
 
+export const FIELD_NAMES = [...FIELD_NAMES_V1, 'kind', 'particular'] as const;
+
+export type FieldNameV1 = (typeof FIELD_NAMES_V1)[number];
 export type FieldName = (typeof FIELD_NAMES)[number];
-export type Fields = Record<FieldName, string>;
+export type FieldsV1 = Record<FieldNameV1, string>;
+export type Fields = Record<FieldName, string> & { kind: CertificateKind };
+
+export function certificateVersionOf(fields: Record<string, string | undefined>): 1 | 2 {
+  return fields.kind ? 2 : 1;
+}
+
+export function fieldNamesOf(fields: Record<string, string | undefined>) {
+  return fields.kind ? FIELD_NAMES : FIELD_NAMES_V1;
+}
+
+export function namesForVersion(cv: number) {
+  if (cv === 1) return FIELD_NAMES_V1;
+  if (cv === 2) return FIELD_NAMES;
+  return null;
+}
 
 const text = (max: number) =>
   z
@@ -36,8 +58,19 @@ export const CertificateFields = z
     guardianName: text(60),
     address: text(120),
     issueDate: z.string().refine(isCalendarDate, 'Not a real date'),
+    kind: z.enum(CERTIFICATE_KINDS),
+    particular: text(40),
   })
-  .strict();
+  .strict()
+  .superRefine((value, ctx) => {
+    if (value.kind === 'income' && !/^[1-9]\d{0,6}$/.test(value.particular)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['particular'],
+        message: 'Monthly income must be a whole number of rupees, up to 7 digits',
+      });
+    }
+  });
 
 export type CertificateFieldsInput = z.input<typeof CertificateFields>;
 export type CertificateFieldsOutput = z.output<typeof CertificateFields>;

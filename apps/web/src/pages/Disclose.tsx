@@ -4,6 +4,7 @@ import {
   disclose,
   FIELD_NAMES,
   LABELS,
+  namesForVersion,
   verifyDisclosure,
   verifyEnvelope,
   type DisclosureResult,
@@ -49,6 +50,7 @@ export function Disclose() {
   const [revoked, setRevoked] = useState(false);
   const [holderError, setHolderError] = useState('');
   const [verifierError, setVerifierError] = useState('');
+  const names = (envelope && namesForVersion(envelope.cv)) || FIELD_NAMES;
 
   useEffect(() => {
     loadTrust().then(setTrust).catch((e) => setHolderError(e.message));
@@ -184,7 +186,7 @@ export function Disclose() {
                         className="link-btn"
                         onClick={() => {
                           setMade('');
-                          setChosen([...FIELD_NAMES]);
+                          setChosen([...names]);
                         }}
                       >
                         Select all
@@ -203,7 +205,7 @@ export function Disclose() {
                   </div>
 
                   <div className="disclose-options">
-                    {FIELD_NAMES.map((name, index) => {
+                    {names.map((name, index) => {
                       const isShown = chosen.includes(name);
                       return (
                         <label
@@ -330,7 +332,7 @@ export function Disclose() {
                       : 'All four Ed25519 signatures and the Merkle commitment verified offline.'}
                   </p>
                   <dl className="signed-fields">
-                    {FIELD_NAMES.map((name) => (
+                    {result.names.map((name) => (
                       <div key={name}>
                         <dt>{LABELS[name]}</dt>
                         <dd>

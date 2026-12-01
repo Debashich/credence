@@ -31,10 +31,12 @@ try {
       return { id: user.id, role: user.role };
     };
     const fields: Fields = {
+      kind: 'income',
       certificateNo: `DEMO-${Date.now()}`,
       holderName: 'Rina Das',
       guardianName: 'Amal Das',
       address: 'Ward 5, Jalpaiguri',
+      particular: '7000',
       issueDate: '2026-11-28',
     };
     const { id } = await createDocument(fields, actor('drafter'));
