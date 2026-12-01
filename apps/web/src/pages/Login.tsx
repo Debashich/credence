@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { post, session } from '../api';
 import { Arrow, Shell } from '../components/Shell';
-import { Blocks, mid, pathOf, type Block } from '../components/MeshPrimitives';
+import { CornerMesh, type Block } from '../components/MeshPrimitives';
 import '../login.css';
 
 const LEFT_CORNER: Block[] = [
@@ -92,7 +92,11 @@ export function Login() {
   return (
     <Shell full>
       <section className="login-stage">
-        <LoginMesh />
+        <CornerMesh
+          className="login-mesh"
+          groups={[LEFT_CORNER, RIGHT_CORNER, BOTTOM_LEFT, TOP_RIGHT]}
+          chains={[LEFT_CHAIN, RIGHT_CHAIN]}
+        />
         <div className="login-layout">
           <div className="login-intro">
             <p className="kicker">Officer access</p>
@@ -183,33 +187,5 @@ export function Login() {
         </div>
       </section>
     </Shell>
-  );
-}
-
-function LoginMesh() {
-  const joints = [...LEFT_CHAIN, ...RIGHT_CHAIN].map(mid);
-  return (
-    <svg className="login-mesh" viewBox="0 0 1440 820" preserveAspectRatio="none" aria-hidden="true">
-      <Blocks items={LEFT_CORNER} />
-      <Blocks items={RIGHT_CORNER} />
-      <Blocks items={BOTTOM_LEFT} />
-      <Blocks items={TOP_RIGHT} />
-      <g fill="none" stroke="#1a1a1a" strokeWidth="1.2">
-        <path d={pathOf(LEFT_CHAIN)} />
-        <path d={pathOf(RIGHT_CHAIN)} />
-      </g>
-      {joints.map(([x, y]) => (
-        <rect
-          key={`${x}-${y}`}
-          x={x - 4.5}
-          y={y - 4.5}
-          width="9"
-          height="9"
-          fill="#fff"
-          stroke="#1a1a1a"
-          strokeWidth="1.4"
-        />
-      ))}
-    </svg>
   );
 }

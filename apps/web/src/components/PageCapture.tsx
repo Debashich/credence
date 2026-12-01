@@ -1,26 +1,31 @@
 import { useRef, useState, type MouseEvent } from 'react';
 import { warpPixels, type Pt } from '@credence/shared';
+import { isPdfFile, renderPdfFirstPage } from '../pdfPage';
 
-const ORDER = ['top-left', 'top-right', 'bottom-right', 'bottom-left'];
-const OUT_W = 1654,
-  OUT_H = 2339; // A4 at about 200 dpi
+const ORDER = ['top-left', 'top-right', 'bottom-right', 'bottom-left'] as const;
+const OUT_W = 1654;
+const OUT_H = 2339; // A4 at about 200 dpi
 
 export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) => void }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const photo = useRef<ImageBitmap | null>(null);
   const [corners, setCorners] = useState<Pt[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [fileName, setFileName] = useState('');
   const [error, setError] = useState('');
 
   function draw(points: Pt[]) {
-    const c = canvas.current!,
-      ctx = c.getContext('2d')!;
+    const c = canvas.current!;
+    const ctx = c.getContext('2d')!;
     ctx.drawImage(photo.current!, 0, 0, c.width, c.height);
-    ctx.fillStyle = '#e00';
+    ctx.fillStyle = '#e24b2c';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = Math.max(2, c.width / 350);
     for (const [x, y] of points) {
       ctx.beginPath();
-      ctx.arc(x, y, c.width / 100, 0, Math.PI * 2);
+      ctx.arc(x, y, Math.max(6, c.width / 100), 0, Math.PI * 2);
       ctx.fill();
+      ctx.stroke();
     }
   }
 
@@ -29,37 +34,17 @@ export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) =>
     setError('');
     setCorners([]);
     setLoaded(false);
+    setFileName(file.name);
 
     try {
-      if (file.type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-        const [{ getDocument, GlobalWorkerOptions }, workerUrl] = await Promise.all([
-          import('pdfjs-dist'),
-          import('pdfjs-dist/build/pdf.worker.min.mjs?url'),
-        ]);
-        GlobalWorkerOptions.workerSrc = workerUrl.default;
-        const pdf = await getDocument({ data: await file.arrayBuffer() }).promise;
-        try {
-          const firstPage = await pdf.getPage(1);
-          const viewport = firstPage.getViewport({ scale: 1 });
-          const scale = Math.min(1, 2400 / Math.max(viewport.width, viewport.height));
-          const renderedViewport = firstPage.getViewport({ scale });
-          const rendered = document.createElement('canvas');
-          rendered.width = Math.ceil(renderedViewport.width);
-          rendered.height = Math.ceil(renderedViewport.height);
-          await firstPage.render({
-            canvasContext: rendered.getContext('2d')!,
-            viewport: renderedViewport,
-          }).promise;
-
-          const page = Object.assign(document.createElement('canvas'), {
-            width: OUT_W,
-            height: OUT_H,
-          });
-          page.getContext('2d')!.drawImage(rendered, 0, 0, OUT_W, OUT_H);
-          onReady(page);
-        } finally {
-          await pdf.destroy();
-        }
+      if (isPdfFile(file)) {
+        const rendered = await renderPdfFirstPage(file, 2400);
+        const page = Object.assign(document.createElement('canvas'), {
+          width: OUT_W,
+          height: OUT_H,
+        });
+        page.getContext('2d')!.drawImage(rendered, 0, 0, OUT_W, OUT_H);
+        onReady(page);
         return;
       }
 
@@ -78,8 +63,8 @@ export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) =>
 
   function tap(e: MouseEvent<HTMLCanvasElement>) {
     if (corners.length >= 4) return;
-    const c = canvas.current!,
-      box = c.getBoundingClientRect();
+    const c = canvas.current!;
+    const box = c.getBoundingClientRect();
     const next: Pt[] = [
       ...corners,
       [
@@ -109,35 +94,75 @@ export function PageCapture({ onReady }: { onReady: (page: HTMLCanvasElement) =>
   }
 
   return (
-    <div>
-      <label>
-        Photo or PDF of the whole page
+    <div className="page-capture">
+      <label className="upload-zone">
+        <span className="upload-title">Upload printed page photo or certificate PDF</span>
+        <span className="upload-hint">
+          {fileName
+            ? `Selected: ${fileName} — page 1 is inspected for PDFs.`
+            : 'PDFs run OCR automatically on page 1. For photos, tap all 4 corners of the paper.'}
+        </span>
         <input
           type="file"
           accept="image/*,.pdf,application/pdf"
           capture="environment"
-          onChange={(e) => void pick(e.target.files?.[0])}
+          onChange={(e) => {
+            void pick(e.target.files?.[0]);
+            e.target.value = '';
+          }}
         />
       </label>
-      <p>For PDFs, the first page is read.</p>
-      {loaded &&
-        (corners.length < 4 ? (
-          <p>Tap the {ORDER[corners.length]} corner of the paper.</p>
-        ) : (
-          <div className="actions">
-            <button onClick={straighten}>Read page</button>
-            <button
-              onClick={() => {
-                setCorners([]);
-                draw([]);
-              }}
-            >
-              Redo corners
-            </button>
+
+      {loaded && (
+        <div className="corner-guide">
+          <div className="corner-pills">
+            {ORDER.map((label, idx) => {
+              const state =
+                idx < corners.length ? 'done' : idx === corners.length ? 'active' : 'pending';
+              return (
+                <span key={label} className={`corner-pill ${state}`}>
+                  {idx + 1}. {label}
+                </span>
+              );
+            })}
           </div>
-        ))}
-      <canvas ref={canvas} onClick={tap} hidden={!loaded} style={{ width: '100%' }} />
-      {error && <p className="error">{error}</p>}
+          {corners.length < 4 ? (
+            <p className="corner-prompt">
+              Tap the <strong>{ORDER[corners.length]}</strong> corner of the certificate paper on
+              the image below.
+            </p>
+          ) : (
+            <div className="actions">
+              <button type="button" className="btn solid" onClick={straighten}>
+                Read page
+              </button>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  setCorners([]);
+                  draw([]);
+                }}
+              >
+                Redo corners
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+
+      <canvas
+        ref={canvas}
+        onClick={tap}
+        hidden={!loaded}
+        className="capture-canvas"
+      />
+
+      {error && (
+        <p className="verify-error" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
