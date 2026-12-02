@@ -10,3 +10,5 @@ export * from './compare.js';
 export * from './warp.js';
 export * from './proof.js';
 export * from './disclosure.js';
+export * from './lineage.js';
+export * from './inkgrid.js';

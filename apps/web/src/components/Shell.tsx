@@ -18,7 +18,7 @@ export function Shell({ children, full = false }: { children: ReactNode; full?: 
           <Link to="/verify">Verify</Link>
           <Link to={desk}>Issue</Link>
           <Link to="/disclose">Integrity</Link>
-          <Link to={desk}>Audit</Link>
+          <Link to="/inspect">Inspect</Link>
         </nav>
         <div className="top-actions">
           <Link className="icon-btn" to="/verify" aria-label="Verify a certificate">
