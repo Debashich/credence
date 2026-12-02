@@ -5,6 +5,7 @@ import {
   KIND_LABEL,
   LABELS,
   particularLabel,
+  roleLabel,
   type CertificateKind,
   type FieldName,
 } from '@credence/shared';
@@ -28,7 +29,7 @@ const ROLE_SUMMARY: Record<string, string> = {
 };
 
 const ROLES = [
-  { key: 'drafter', label: 'Drafter', color: '#3d78f0' },
+  { key: 'drafter', label: 'User', color: '#3d78f0' },
   { key: 'reviewer', label: 'Reviewer', color: '#8eb4ff' },
   { key: 'approver', label: 'Approver', color: '#e07a62' },
   { key: 'issuer', label: 'Issuer', color: '#6d5bd0' },
@@ -222,7 +223,7 @@ export function Dashboard() {
         <div className="desk-container">
           <header className="desk-header">
             <div>
-              <p className="kicker">{role || 'officer'} desk</p>
+              <p className="kicker">{roleLabel(role)} desk</p>
               <h1>Your issuance desk.</h1>
               <p className="desk-sub">
                 {ROLE_SUMMARY[role] ?? 'Review, sign, and track certificates through the four-role chain.'}

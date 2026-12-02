@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { FIELD_NAMES, FIELD_NAMES_V1, KIND_LABEL, LABELS, particularLabel } from '@credence/shared';
+import {
+  FIELD_NAMES,
+  FIELD_NAMES_V1,
+  KIND_LABEL,
+  LABELS,
+  particularLabel,
+  roleLabel,
+} from '@credence/shared';
 import { RevokeButton } from '../components/RevokeButton';
 import { TrustPanel } from '../components/TrustPanel';
 import { downloadPdf, get, post, useSession, type Doc } from '../api';
@@ -112,7 +119,7 @@ export function DocumentPage() {
                 {doc.fields.kind === 'income' || doc.fields.kind === 'domicile'
                   ? KIND_LABEL[doc.fields.kind]
                   : 'Certificate record'}{' '}
-                · {role || 'officer'}
+                · {roleLabel(role)}
               </p>
               <div className="doc-title-row">
                 <h1>{doc.fields.certificateNo}</h1>
@@ -154,7 +161,7 @@ export function DocumentPage() {
               <div className="doc-actions-copy">
                 {myTurn ? (
                   <>
-                    <strong>Your turn ({role}):</strong> Sign this transition with your Ed25519
+                    <strong>Your turn ({roleLabel(role)}):</strong> Sign this transition with your Ed25519
                     key{role !== 'drafter' ? ', or reject back to draft' : ''}.
                   </>
                 ) : (
@@ -254,7 +261,7 @@ export function DocumentPage() {
                       data-role={s.role}
                     >
                       <div className="sig-item-top">
-                        <span className="sig-role">{s.role}</span>
+                        <span className="sig-role">{roleLabel(s.role)}</span>
                         {s.voidedAt && <span className="check-badge bad">Voided</span>}
                       </div>
                       <span className="sig-meta">
@@ -266,7 +273,7 @@ export function DocumentPage() {
                 </ol>
               ) : (
                 <p className="desk-empty">
-                  No signatures recorded yet. Waiting for the drafter to submit.
+                  No signatures recorded yet. Waiting for the user to submit.
                 </p>
               )}
 

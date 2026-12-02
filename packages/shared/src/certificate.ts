@@ -3,6 +3,12 @@ import { z } from 'zod';
 export const ROLES = ['drafter', 'reviewer', 'approver', 'issuer'] as const;
 export type Role = (typeof ROLES)[number];
 
+export function roleLabel(role: string): string {
+  if (!role) return 'Officer';
+  if (role === 'drafter') return 'User';
+  return role[0].toUpperCase() + role.slice(1);
+}
+
 // Version 1 certificates use the original five fields. Version 2 appends kind and particular.
 export const CERTIFICATE_VERSION = 2;
 
