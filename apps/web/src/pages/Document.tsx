@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { FIELD_NAMES, FIELD_NAMES_V1, KIND_LABEL, LABELS, particularLabel } from '@credence/shared';
 import { RevokeButton } from '../components/RevokeButton';
 import { TrustPanel } from '../components/TrustPanel';
-import { downloadPdf, get, post, session, type Doc } from '../api';
+import { downloadPdf, get, post, useSession, type Doc } from '../api';
 import { Arrow, Shell } from '../components/Shell';
 import { CornerMesh, type Block } from '../components/MeshPrimitives';
 import '../desk.css';
@@ -40,7 +40,7 @@ const RIGHT_CHAIN: Block[] = [RIGHT_BLOCKS[1], RIGHT_BLOCKS[2], RIGHT_BLOCKS[3],
 
 export function DocumentPage() {
   const { id } = useParams();
-  const role = session.role();
+  const { role, token } = useSession();
   const [doc, setDoc] = useState<Doc>();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -50,7 +50,7 @@ export function DocumentPage() {
       get<Doc>(`/documents/${id}`)
         .then(setDoc)
         .catch((e) => setError(e.message)),
-    [id],
+    [id, role, token],
   );
 
   useEffect(() => {

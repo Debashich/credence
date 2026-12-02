@@ -1,12 +1,90 @@
+import { useEffect, useState } from 'react';
+
+export const OFFICER_SWITCH_ROLES = ['reviewer', 'approver', 'issuer'] as const;
+export type OfficerSwitchRole = (typeof OFFICER_SWITCH_ROLES)[number];
+
+export const ROLE_CHANGE_EVENT = 'credence:role-changed';
+const VAULT_KEY = 'officerTokens';
+
+export function isSwitchableOfficerRole(role: string): role is OfficerSwitchRole {
+  return (OFFICER_SWITCH_ROLES as readonly string[]).includes(role);
+}
+
+function readVault(): Partial<Record<OfficerSwitchRole, string>> {
+  try {
+    const raw = sessionStorage.getItem(VAULT_KEY);
+    return raw ? (JSON.parse(raw) as Partial<Record<OfficerSwitchRole, string>>) : {};
+  } catch {
+    return {};
+  }
+}
+
+function writeVault(vault: Partial<Record<OfficerSwitchRole, string>>) {
+  sessionStorage.setItem(VAULT_KEY, JSON.stringify(vault));
+}
+
+function notifyRoleChange() {
+  window.dispatchEvent(new Event(ROLE_CHANGE_EVENT));
+}
+
 export const session = {
   token: () => sessionStorage.getItem('token'),
   role: () => sessionStorage.getItem('role') ?? '',
   save(token: string, role: string) {
     sessionStorage.setItem('token', token);
     sessionStorage.setItem('role', role);
+    if (isSwitchableOfficerRole(role)) {
+      const vault = readVault();
+      vault[role] = token;
+      writeVault(vault);
+    } else {
+      sessionStorage.removeItem(VAULT_KEY);
+    }
+    notifyRoleChange();
   },
-  clear: () => sessionStorage.clear(),
+  savedRoles(): OfficerSwitchRole[] {
+    const vault = readVault();
+    return OFFICER_SWITCH_ROLES.filter((r) => Boolean(vault[r]));
+  },
+  switchRole(targetRole: OfficerSwitchRole): boolean {
+    const vault = readVault();
+    const token = vault[targetRole];
+    if (!token) return false;
+    sessionStorage.setItem('token', token);
+    sessionStorage.setItem('role', targetRole);
+    notifyRoleChange();
+    return true;
+  },
+  clear() {
+    sessionStorage.clear();
+    notifyRoleChange();
+  },
 };
+
+export function useSession() {
+  const [state, setState] = useState(() => ({
+    token: session.token(),
+    role: session.role(),
+    savedRoles: session.savedRoles(),
+  }));
+
+  useEffect(() => {
+    const sync = () =>
+      setState({
+        token: session.token(),
+        role: session.role(),
+        savedRoles: session.savedRoles(),
+      });
+    window.addEventListener(ROLE_CHANGE_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(ROLE_CHANGE_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
+
+  return state;
+}
 
 async function request(path: string, method: string, body?: unknown) {
   const token = session.token();

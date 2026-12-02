@@ -8,7 +8,7 @@ import {
   type CertificateKind,
   type FieldName,
 } from '@credence/shared';
-import { get, post, session, type Doc } from '../api';
+import { get, post, useSession, type Doc } from '../api';
 import { Arrow, Shell } from '../components/Shell';
 import { CornerMesh, type Block } from '../components/MeshPrimitives';
 import '../desk.css';
@@ -93,7 +93,7 @@ const RIGHT_CHAIN: Block[] = [RIGHT_BLOCKS[1], RIGHT_BLOCKS[2], RIGHT_BLOCKS[3],
 
 export function Dashboard() {
   const nav = useNavigate();
-  const role = session.role();
+  const { role, token } = useSession();
   const [docs, setDocs] = useState<Doc[]>([]);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -102,8 +102,9 @@ export function Dashboard() {
   const [kind, setKind] = useState<CertificateKind>('income');
 
   useEffect(() => {
+    setError('');
     get<Doc[]>('/documents').then(setDocs).catch((e) => setError(e.message));
-  }, []);
+  }, [role, token]);
 
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();

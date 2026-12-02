@@ -301,9 +301,193 @@ input[type='file'] { border-bottom: 0; padding-left: 0; }
 .signed-fields dt { color: #5e5e5e; }
 .signed-fields dd { margin: 0; font-weight: 500; color: #161616; }
 
+/* 3-Role Quick Account Switcher (reviewer / approver / issuer) */
+.role-switcher-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.account-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.42rem 0.7rem;
+  border: 1px solid #1c1c1c;
+  border-radius: 2px;
+  background: #faf8f4;
+  color: #161616;
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.account-trigger:hover {
+  background: #f6f1e8;
+}
+
+.account-chevron {
+  font-size: 0.72rem;
+  color: #5e5e5e;
+}
+
+.role-switch-swatch {
+  width: 8px;
+  height: 8px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 40;
+  width: 285px;
+  background: #ffffff;
+  border: 1px solid #1c1c1c;
+  border-radius: 2px;
+  box-shadow: 6px 6px 0 #f6f1e8;
+  padding: 0.65rem;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.account-menu-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.72rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #5e5e5e;
+  padding: 0.1rem 0.25rem 0.45rem;
+  border-bottom: 1px solid #efefef;
+}
+
+.account-menu-count {
+  font-weight: 600;
+  color: #161616;
+}
+
+.account-menu-list {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.account-menu-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #ececec;
+  border-radius: 2px;
+  background: #ffffff;
+  text-align: left;
+}
+
+.account-menu-item:hover {
+  background: #faf8f4;
+  border-color: #c8c8c8;
+}
+
+.account-menu-item.active {
+  background: #f6f1e8;
+  border-color: #1c1c1c;
+}
+
+.account-menu-left {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.account-menu-text {
+  display: grid;
+  gap: 0.08rem;
+  min-width: 0;
+}
+
+.account-menu-text strong {
+  font-size: 0.84rem;
+  color: #161616;
+}
+
+.account-menu-text span {
+  font-size: 0.73rem;
+  color: #5e5e5e;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-state {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.16rem 0.42rem;
+  border-radius: 2px;
+  border: 1px solid #e0e0e0;
+  color: #5e5e5e;
+  background: #fafafa;
+  flex-shrink: 0;
+}
+
+.account-state.ready {
+  border-color: #cbe4d2;
+  background: #f3fbf5;
+  color: #0a7a2f;
+}
+
+.account-state.active {
+  border-color: #1c1c1c;
+  background: #1c1c1c;
+  color: #ffffff;
+}
+
+.account-login-box {
+  margin: 0.15rem 0 0;
+  padding-top: 0.65rem;
+  border-top: 1px solid #efefef;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.role-switch-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  color: #161616;
+}
+
+.role-switch-field {
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: #1a1a1a;
+}
+
+.role-switch-field input {
+  padding: 0.45rem 0.6rem;
+  border: 1px solid #d4d4d4;
+  border-radius: 2px;
+  font-size: 0.84rem;
+  background: #fff;
+}
+
+.role-switch-field input:focus {
+  outline: none;
+  border-color: #1c1c1c;
+}
+
 @media (max-width: 860px) {
   .shell nav { display: none; }
-  .top { height: 58px; }
+  .top { height: auto; min-height: 58px; flex-wrap: wrap; padding: 0.55rem 1rem; gap: 0.6rem; }
   .fields div,
   .signed-fields div { grid-template-columns: 1fr; gap: 0.25rem; }
 }
