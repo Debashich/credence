@@ -1,5 +1,6 @@
 import {
   namesForVersion,
+  roleLabel,
   ROLES,
   type FieldName,
   type Fields,
@@ -61,10 +62,11 @@ export async function evaluateLineage(
   let prev: string | null = null;
   for (const [i, role] of ROLES.entries()) {
     const step = env.s[i];
+    const label = roleLabel(role);
     if (broken || !step) {
       nodes.push({
         id: role,
-        label: role[0].toUpperCase() + role.slice(1),
+        label,
         status: broken ? 'SKIPPED' : 'FAIL',
         hashPreview: '—',
         detail: broken ? 'Halted due to upstream cryptographic fracture.' : 'Missing signature.',
@@ -75,9 +77,10 @@ export async function evaluateLineage(
     const [signerId, keyId, signedAt, signature] = step;
     const k = keys.find(x => x.keyId === keyId);
     let reason = '';
-    if (!k || k.userId !== signerId || k.role !== role) reason = `Untrusted ${role} key (${keyId})`;
-    else if (signedAt < k.createdAt || (k.retiredAt && signedAt > k.retiredAt)) {
-      reason = `${role} key was retired/inactive at ${signedAt}`;
+    if (!k || k.userId !== signerId || k.role !== role) {
+      reason = `Untrusted ${label.toLowerCase()} key (${keyId})`;
+    } else if (signedAt < k.createdAt || (k.retiredAt && signedAt > k.retiredAt)) {
+      reason = `${label.toLowerCase()} key was retired/inactive at ${signedAt}`;
     } else {
       const payload = stepPayload(env.d, env.r, { role, signerId, keyId, signedAt }, prev, env.cv);
       if (!(await verifyBytes(payload, signature, k.publicKey))) {
@@ -87,7 +90,7 @@ export async function evaluateLineage(
     const ok = !reason;
     nodes.push({
       id: role,
-      label: role[0].toUpperCase() + role.slice(1),
+      label,
       status: ok ? 'PASS' : 'FAIL',
       hashPreview: signature.slice(0, 14) + '…',
       detail: ok ? `Signed with key ${keyId} chaining prior custody.` : reason,

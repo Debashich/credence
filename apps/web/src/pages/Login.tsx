@@ -57,7 +57,7 @@ const RIGHT_CHAIN: Block[] = [
 ];
 
 const ROLES = [
-  { label: 'Drafter', color: '#3d78f0' },
+  { label: 'User', color: '#3d78f0' },
   { label: 'Reviewer', color: '#8eb4ff' },
   { label: 'Approver', color: '#e07a62' },
   { label: 'Issuer', color: '#6d5bd0' },

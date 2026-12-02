@@ -24,9 +24,9 @@ export function Shell({ children, full = false }: { children: ReactNode; full?: 
         </nav>
         <div className="top-actions">
           <RoleSwitcher />
-          <Link className="icon-btn" to="/verify" aria-label="Verify a certificate">
+          {/* <Link className="icon-btn" to="/verify" aria-label="Verify a certificate">
             <SearchIcon />
-          </Link>
+          </Link> */}
           {signedIn ? (
             <button
               type="button"
