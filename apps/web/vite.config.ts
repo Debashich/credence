@@ -21,7 +21,7 @@ export default defineConfig({
         globPatterns: ['**/*.{js,mjs,css,html,wasm,gz}'],
         maximumFileSizeToCacheInBytes: 20 * 1024 * 1024,
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/(auth|documents|trust|proof|mock)/],
+        navigateFallbackDenylist: [/^\/(auth|documents|trust|proof|mock|bulk)/],
       },
     }),
   ],
@@ -32,6 +32,7 @@ export default defineConfig({
       '/trust': api,
       '/proof': api,
       '/mock': api,
+      '/bulk': api,
     },
   },
   // allowedHosts lets an HTTPS tunnel reach the preview server during testing only.

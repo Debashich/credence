@@ -5,6 +5,7 @@ import { auth } from './auth/routes.js';
 import { documents } from './documents/routes.js';
 import { trust } from './revocation/routes.js';
 import { proof } from './anchor/routes.js';
+import { bulk } from './bulk/routes.js';
 import { edistrict } from './mock/routes.js';
 import { startTimestamping } from './timestamp/worker.js';
 import { WorkflowError } from './documents/workflow.js';
@@ -41,6 +42,9 @@ export const onError: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err?.type === 'entity.parse.failed') {
     return void res.status(400).json({ error: 'Invalid JSON' });
   }
+  if (err?.type === 'entity.too.large') {
+    return void res.status(413).json({ error: 'Upload is too large' });
+  }
   console.error(err);
   res.status(500).json({ error: 'Server error' });
 };
@@ -51,6 +55,7 @@ app.use('/auth', auth);
 app.use('/documents', documents);
 app.use(trust);
 app.use(proof);
+app.use(bulk);
 if (process.env.MOCK_EDISTRICT === '1') app.use('/mock/edistrict', edistrict);
 app.use(onError);
 
