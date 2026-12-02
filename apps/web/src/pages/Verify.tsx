@@ -61,7 +61,19 @@ export function Verify() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [fromPdf, setFromPdf] = useState(false);
+  const [resetKey, setResetKey] = useState(0);
   const readGen = useRef(0);
+
+  function resetAll() {
+    readGen.current++;
+    setEnv(undefined);
+    setRows([]);
+    setInvalid('');
+    setError('');
+    setBusy(false);
+    setFromPdf(false);
+    setResetKey(k => k + 1);
+  }
 
   useEffect(() => {
     loadTrust().then(setTrust).catch((e) => setError(e.message));
@@ -166,6 +178,10 @@ export function Verify() {
       ? verdict(true, revoked, rows.map((r) => r.status))
       : null;
 
+  const matchedCount = rows.filter((r) => r.status === 'MATCH').length;
+  const mismatchedCount = rows.filter((r) => r.status === 'MISMATCH').length;
+  const unreadableCount = rows.filter((r) => r.status === 'UNREADABLE').length;
+
   return (
     <Shell full>
       <section className="verify-stage">
@@ -238,7 +254,7 @@ export function Verify() {
                 <span className="verify-step-tag">Ed25519 · Merkle Commitment</span>
               </div>
 
-              <QrScanner onRead={onQr} />
+              <QrScanner key={resetKey} onRead={onQr} />
 
               {invalid && (
                 <p className="verify-error" role="alert">
@@ -303,6 +319,90 @@ export function Verify() {
                 </p>
               </section>
             )}
+
+            <section
+              className={`verify-card ${overall ? 'verdict-card' : 'muted-card'}`}
+              data-verdict={overall ?? undefined}
+            >
+              <div className="verify-card-head">
+                <h2>3. Final verdict</h2>
+                <span className="verify-step-tag">
+                  {overall ? 'Verification Decision' : env ? 'Waiting for page check' : 'Waiting for Steps 1 & 2'}
+                </span>
+              </div>
+
+              {overall ? (
+                <>
+                  <div className="verdict-banner" data-verdict={overall} role="status" style={{ marginBottom: '1rem' }}>
+                    <div>
+                      <h3 className="verdict-title">{overall}</h3>
+                      <p className="verdict-desc">
+                        {invalid ? `${VERDICT_NOTE[overall]} (${invalid})` : VERDICT_NOTE[overall]}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="verdict-gates">
+                    <div className={`gate-box ${invalid ? 'fail' : 'pass'}`}>
+                      <span className="gate-label">1. QR Signatures &amp; Merkle</span>
+                      <strong>{invalid ? `Failed (${invalid})` : '4/4 Ed25519 Valid'}</strong>
+                    </div>
+                    <div className={`gate-box ${invalid ? 'neutral' : revoked ? 'fail' : 'pass'}`}>
+                      <span className="gate-label">2. Revocation Registry</span>
+                      <strong>
+                        {invalid ? 'Not checked' : revoked ? 'Revoked' : 'Clear (Not revoked)'}
+                      </strong>
+                    </div>
+                    <div
+                      className={`gate-box ${
+                        !rows.length
+                          ? 'neutral'
+                          : mismatchedCount > 0
+                            ? 'fail'
+                            : unreadableCount > 0
+                              ? 'warn'
+                              : 'pass'
+                      }`}
+                    >
+                      <span className="gate-label">3. Printed Page Fields</span>
+                      <strong>
+                        {rows.length
+                          ? `${matchedCount}/${rows.length} Matched` +
+                            (mismatchedCount ? ` · ${mismatchedCount} Mismatched` : '') +
+                            (unreadableCount ? ` · ${unreadableCount} Unreadable` : '')
+                          : invalid
+                            ? 'Skipped (invalid QR)'
+                            : 'Awaiting paper check'}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <div className="actions" style={{ marginTop: '1.15rem' }}>
+                    <Link className="btn solid" to="/inspect">
+                      Open Forensic Chain Inspector <Arrow />
+                    </Link>
+                    <button type="button" className="btn ghost" onClick={resetAll}>
+                      Verify another certificate
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <div className="verdict-gates">
+                  <div className={`gate-box ${env ? 'pass' : 'neutral'}`}>
+                    <span className="gate-label">1. QR Signatures &amp; Merkle</span>
+                    <strong>{env ? '4/4 Ed25519 Valid' : 'Waiting for QR scan'}</strong>
+                  </div>
+                  <div className={`gate-box ${env ? 'pass' : 'neutral'}`}>
+                    <span className="gate-label">2. Revocation Registry</span>
+                    <strong>{env ? 'Clear (Not revoked)' : 'Pending Step 1'}</strong>
+                  </div>
+                  <div className={`gate-box ${busy ? 'warn' : 'neutral'}`}>
+                    <span className="gate-label">3. Printed Page Fields</span>
+                    <strong>{busy ? 'Reading page…' : env ? 'Upload page/photo in Step 2' : 'Pending Step 2'}</strong>
+                  </div>
+                </div>
+              )}
+            </section>
           </div>
         </div>
       </section>

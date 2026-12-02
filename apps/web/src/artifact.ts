@@ -20,8 +20,8 @@ import { decodePdfQr } from './qrDecode';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-const A4_W = 1654;
-const A4_H = 2339;
+const A4_W = 2480;
+const A4_H = 3508; // 300 DPI A4 for crisp vector glyph rendering in OCR
 
 export interface ExtractedArtifact {
   fileName: string;
