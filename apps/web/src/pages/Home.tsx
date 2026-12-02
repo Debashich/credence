@@ -135,7 +135,7 @@ export function Home() {
             <br />
             Already Proves It.
           </h1>
-          <p>Ed25519 signatures, a Merkle root, and a hash-linked audit trail.</p>
+          <p>Every certificate is digitally signed and backed by a tamper-evident audit trail.</p>
           <div className="hero-actions">
             <Link className="btn solid" to="/verify">
               Verify a certificate <Arrow />
