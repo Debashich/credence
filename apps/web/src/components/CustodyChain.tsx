@@ -49,14 +49,13 @@ function CustodyBlockNode({ data }: NodeProps<BlockRfNode>) {
           onSelect(node);
         }
       }}
-      className={`custody-rf-node ${statusClass} ${
-        isForked ? 'is-forked-block' : 'animate-assemble'
-      } ${isSelected ? 'is-selected' : ''}`}
+      className={`custody-rf-node ${statusClass} ${isForked ? 'is-forked-block' : 'animate-assemble'
+        } ${isSelected ? 'is-selected' : ''}`}
     >
       {blockIndex > 0 && (
         <Handle
           type="target"
-          position={isForked ? Position.Left : Position.Top}
+          position={isForked || blockIndex === 4 ? Position.Left : Position.Top}
           className="custody-handle"
         />
       )}
@@ -98,7 +97,11 @@ function CustodyBlockNode({ data }: NodeProps<BlockRfNode>) {
       )}
 
       {!isForked && blockIndex < 6 && (
-        <Handle type="source" position={Position.Bottom} className="custody-handle" />
+        <Handle
+          type="source"
+          position={blockIndex === 3 ? Position.Right : Position.Bottom}
+          className="custody-handle"
+        />
       )}
     </div>
   );
@@ -132,12 +135,9 @@ function CustodyChainEdge({
         id={id}
         path={edgePath}
         style={{
-          stroke: isFork ? '#f43f5e' : isPass ? '#10b981' : '#f59e0b',
-          strokeWidth: isFork ? 2.8 : 2.3,
-          strokeDasharray: isFork ? '7 5' : isPass ? undefined : '5 5',
-          filter: isFork
-            ? 'drop-shadow(0 0 8px rgba(244, 63, 94, 0.8))'
-            : 'drop-shadow(0 0 6px rgba(16, 185, 129, 0.5))',
+          stroke: isFork ? '#e24b2c' : isPass ? '#0a7a2f' : '#c47b2b',
+          strokeWidth: isFork ? 3 : 2.6,
+          strokeDasharray: isFork ? '7 4' : isPass ? undefined : '6 4',
         }}
       />
       {isFork && (
@@ -212,10 +212,14 @@ export function CustodyChain({
 
     slice.forEach((n, idx) => {
       const isForked = n.status === 'FAIL';
-      // Valid blocks stack vertically down the main chain (x: 120);
-      // A failing block separates and forks off to the right (x: 500)!
-      const x = isForked ? 500 : 120;
-      const y = isForked ? 32 + idx * 178 + 24 : 32 + idx * 178;
+      // Compact 2-column centered layout (Blocks #0-#3 left, #4-#6 right) so all 7 blocks
+      // stay readable and centered without manual zoom; failing blocks fork right.
+      const col = idx < 4 ? 0 : 1;
+      const row = idx < 4 ? idx : idx - 4;
+      const baseX = col === 0 ? 40 : 370;
+      const baseY = 24 + row * 172;
+      const x = isForked ? baseX + 330 : baseX;
+      const y = isForked ? baseY + 18 : baseY;
 
       builtNodes.push({
         id: n.id,
@@ -253,7 +257,10 @@ export function CustodyChain({
 
   useEffect(() => {
     if (!autoFitOnChange || !flowInstance || rfNodes.length === 0) return;
-    void flowInstance.fitView({ padding: 0.18, maxZoom: 0.85, duration: 350 });
+    const t = window.setTimeout(() => {
+      void flowInstance.fitView({ padding: 0.16, maxZoom: 0.95, duration: 280 });
+    }, 60);
+    return () => window.clearTimeout(t);
   }, [autoFitOnChange, flowInstance, rfNodes.length, runId]);
 
   const lastVisible = activeSequence[Math.min(visibleCount, activeSequence.length) - 1];
@@ -268,17 +275,17 @@ export function CustodyChain({
             Verifying &amp; linking Block #{visibleCount} of {activeSequence.length}…
           </span>
         ) : lastVisible?.status === 'FAIL' ? (
-          <span style={{ color: '#fb7185', fontWeight: 700 }}>
+          <span style={{ color: '#c93d22', fontWeight: 700 }}>
             CHAIN FORKED AT BLOCK #{activeSequence.length - 1} ({lastVisible.label}) —{' '}
             {lastVisible.detail}
           </span>
         ) : lastVisible?.status === 'PENDING' ? (
-          <span style={{ color: '#fcd34d', fontWeight: 600 }}>
+          <span style={{ color: '#945611', fontWeight: 600 }}>
             Cryptographic blocks #0–#5 linked. Awaiting physical paper/PDF scan to seal
             Block #6.
           </span>
         ) : (
-          <span style={{ color: '#34d399', fontWeight: 700 }}>
+          <span style={{ color: '#0a7a2f', fontWeight: 700 }}>
             ALL 7 BLOCKS VERIFIED &amp; SEALED INTO CHAIN
           </span>
         )}
@@ -286,20 +293,21 @@ export function CustodyChain({
 
       <div className="flow-canvas-wrap" style={{ flex: 1 }}>
         <ReactFlow
+          className="light"
           nodes={rfNodes}
           edges={rfEdges}
           onInit={instance => setFlowInstance(instance)}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           fitView
-          fitViewOptions={{ padding: 0.18 }}
-          minZoom={0.45}
+          fitViewOptions={{ padding: 0.16 }}
+          minZoom={0.35}
           maxZoom={1.5}
           nodesConnectable={false}
           elementsSelectable={false}
           proOptions={{ hideAttribution: true }}
         >
-          <Background color="#1e293b" gap={22} size={1.2} />
+          <Background bgColor="#fcfaf6" color="#d4cdc0" gap={22} size={1.5} />
           <Controls showInteractive={false} />
         </ReactFlow>
       </div>

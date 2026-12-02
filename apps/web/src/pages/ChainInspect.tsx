@@ -8,8 +8,9 @@ import {
 } from '@credence/shared';
 import { loadTrust } from '../trust';
 import { PageCapture } from '../components/PageCapture';
-import { FieldDiff } from '../components/FieldDiff';
+import { type Row } from '../components/FieldDiff';
 import { CustodyChain } from '../components/CustodyChain';
+import { Shell } from '../components/Shell';
 import {
   extractArtifactFromFile,
   runFullVerification,
@@ -23,11 +24,11 @@ export function ChainInspect() {
   const [trust, setTrust] = useState<TrustBundle | null>(null);
   const [artifact, setArtifact] = useState<ExtractedArtifact | null>(null);
   const [qrDraft, setQrDraft] = useState('');
-  const [showQrEditor, setShowQrEditor] = useState(false);
 
   const [run, setRun] = useState<FullVerificationRun | null>(null);
   const [runId, setRunId] = useState(0);
   const [selectedNode, setSelectedNode] = useState<LineageNode | null>(null);
+  const [expandedCrop, setExpandedCrop] = useState<string | null>(null);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -46,6 +47,7 @@ export function ChainInspect() {
     async (qrText: string, pageCanvas?: HTMLCanvasElement) => {
       setBusy(true);
       setError('');
+      setExpandedCrop(null);
       try {
         const freshTrust = await syncTrust();
         const result = await runFullVerification(qrText, freshTrust, pageCanvas);
@@ -119,64 +121,31 @@ export function ChainInspect() {
             : '';
 
   return (
-    <div className="cockpit-shell">
-      {/* Compact Top Command Bar */}
-      <header className="cockpit-topbar">
-        <div className="cockpit-brand">
-          <h1>Credence Forensic Verifier</h1>
-          {trust && (
-            <span className="inspect-pill">
-              Trust Synced · {new Date(trust.issuedAt).toLocaleTimeString()} ·{' '}
-              {trust.revoked.length} Revoked
-            </span>
-          )}
-        </div>
+    <Shell full>
+      <div className="cockpit-shell">
+        {/* Compact Top Command Bar */}
+        <header className="cockpit-topbar">
+          <div className="cockpit-brand">
+            <h1>Forensic Chain Inspector</h1>
+            {trust && (
+              <span className="inspect-pill">
+                Trust Synced · {new Date(trust.issuedAt).toLocaleTimeString()} ·{' '}
+                {trust.revoked.length} Revoked
+              </span>
+            )}
+          </div>
 
-        <div className="cockpit-actions">
-          <button
-            type="button"
-            className="glass-btn"
-            onClick={() => setShowQrEditor(s => !s)}
-          >
-            {showQrEditor ? 'Hide Raw QR' : '{ } Raw QR Payload'}
-          </button>
-          <button
-            type="button"
-            className="glass-btn primary"
-            disabled={busy || !qrDraft}
-            onClick={() => void executeVerification(qrDraft, artifact?.pageCanvas)}
-          >
-            {busy ? 'Verifying…' : '↻ Re-run Verification'}
-          </button>
-        </div>
-      </header>
-
-      {/* Optional Raw QR Payload Editor / Paste Box */}
-      {showQrEditor && (
-        <div className="qr-editor-drawer">
-          <textarea
-            rows={4}
-            placeholder="Paste raw Credence QR JSON payload here or import a file below..."
-            value={qrDraft}
-            onChange={e => setQrDraft(e.target.value)}
-          />
-          <div>
+          <div className="cockpit-actions">
             <button
               type="button"
-              className="glass-btn primary"
-              disabled={busy || !qrDraft.trim()}
-              onClick={() => {
-                if (!artifact) {
-                  setArtifact({ fileName: 'Pasted QR Payload', kind: 'json', qrText: qrDraft });
-                }
-                void executeVerification(qrDraft, artifact?.pageCanvas);
-              }}
+              className="btn solid"
+              disabled={busy || !qrDraft}
+              onClick={() => void executeVerification(qrDraft, artifact?.pageCanvas)}
             >
-              Apply QR Payload &amp; Assemble Chain
+              {busy ? 'Verifying…' : '↻ Re-run Verification'}
             </button>
           </div>
-        </div>
-      )}
+        </header>
 
       {/* 3-Column Compact Bento Cockpit */}
       <div className="cockpit-grid">
@@ -238,7 +207,7 @@ export function ChainInspect() {
           {typeof run?.whitespaceScore === 'number' && (
             <div className="ink-meter-bar">
               <span>Whitespace Stamp/Ink</span>
-              <strong style={{ color: run.whitespaceScore > 25 ? '#fb7185' : '#6ee7b7' }}>
+              <strong style={{ color: run.whitespaceScore > 25 ? '#c93d22' : '#0a7a2f' }}>
                 {run.whitespaceScore}% {run.whitespaceScore > 25 ? '(ANOMALY)' : '(Clean)'}
               </strong>
             </div>
@@ -260,10 +229,10 @@ export function ChainInspect() {
                             style={{
                               color:
                                 row.status === 'MATCH'
-                                  ? '#6ee7b7'
+                                  ? '#0a7a2f'
                                   : row.status === 'MISMATCH'
-                                    ? '#fb7185'
-                                    : '#fcd34d',
+                                    ? '#c93d22'
+                                    : '#945611',
                             }}
                           >
                             {row.status}
@@ -289,6 +258,7 @@ export function ChainInspect() {
               runId={runId}
               selectedNodeId={selectedNode?.id ?? null}
               onSelectNode={setSelectedNode}
+              autoFitOnChange
             />
           ) : (
             <div
@@ -298,17 +268,24 @@ export function ChainInspect() {
                 placeItems: 'center',
                 padding: '2rem',
                 textAlign: 'center',
-                color: '#64748b',
+                color: '#5e5e5e',
               }}
             >
               <div>
-                <p style={{ fontSize: '0.95rem', fontWeight: 600, color: '#94a3b8' }}>
-                  Drop a certificate PDF or QR on the left to watch the cryptographic
-                  chain assemble
+                <p
+                  style={{
+                    fontFamily: "Newsreader, Georgia, 'Times New Roman', serif",
+                    fontSize: '1.35rem',
+                    fontWeight: 450,
+                    color: '#161616',
+                    margin: '0 0 0.4rem',
+                  }}
+                >
+                  Drop a certificate PDF or QR on the left to watch the 7-block chain assemble.
                 </p>
-                <p style={{ fontSize: '0.78rem' }}>
-                  Valid blocks lock vertically in emerald; any contradiction forks out in
-                  crimson.
+                <p style={{ fontSize: '0.84rem', margin: 0 }}>
+                  Valid blocks link horizontally in green; any contradiction forks downward in
+                  vermilion.
                 </p>
               </div>
             </div>
@@ -382,20 +359,86 @@ export function ChainInspect() {
             </p>
           )}
 
-          {/* Always surface mismatched (or all) OCR crops cleanly in the right rail */}
+          {/* Compact dark summary of Printed Ink vs. QR Crops */}
           {run && run.rows.length > 0 && (
-            <>
-              <h2 className="rail-section-title">Printed Ink vs. QR Crops</h2>
-              <FieldDiff
-                rows={
-                  run.rows.some(r => r.status === 'MISMATCH')
-                    ? run.rows.filter(r => r.status !== 'MATCH')
-                    : run.rows
-                }
-              />
-            </>
+            <InkSummary
+              rows={run.rows}
+              expandedCrop={expandedCrop}
+              onToggleCrop={name => setExpandedCrop(cur => (cur === name ? null : name))}
+            />
           )}
         </aside>
+      </div>
+      </div>
+    </Shell>
+  );
+}
+
+function InkSummary({
+  rows,
+  expandedCrop,
+  onToggleCrop,
+}: {
+  rows: Row[];
+  expandedCrop: string | null;
+  onToggleCrop: (name: string) => void;
+}) {
+  const matched = rows.filter(r => r.status === 'MATCH').length;
+  const mismatched = rows.filter(r => r.status === 'MISMATCH').length;
+  const unreadable = rows.filter(r => r.status === 'UNREADABLE').length;
+  const avgConf = Math.round(rows.reduce((sum, r) => sum + r.confidence, 0) / rows.length);
+
+  return (
+    <div className="ink-summary-card">
+      <h2 className="rail-section-title">Printed Ink vs. QR Summary</h2>
+
+      <div className="ink-summary-counts">
+        <span className="ink-pill pass">{matched} Match</span>
+        {mismatched > 0 && <span className="ink-pill fail">{mismatched} Mismatch</span>}
+        {unreadable > 0 && <span className="ink-pill pending">{unreadable} Unreadable</span>}
+        <span className="ink-pill neutral">Avg {avgConf}%</span>
+      </div>
+
+      <div className="ink-summary-rows">
+        {rows.map(r => {
+          const isOpen = expandedCrop === r.name || r.status === 'MISMATCH';
+          return (
+            <div key={r.name} className={`ink-row ${r.status.toLowerCase()}`}>
+              <div className="ink-row-top">
+                <span className="ink-row-label">
+                  {LABELS[r.name]} · <b>{Math.round(r.confidence)}%</b>
+                </span>
+                <div className="ink-row-actions">
+                  <span className={`rf-status-badge ${r.status === 'MATCH' ? 'pass' : r.status === 'MISMATCH' ? 'fail' : 'pending'}`}>
+                    {r.status}
+                  </span>
+                  {r.crop && r.status !== 'MISMATCH' && (
+                    <button
+                      type="button"
+                      className="ink-crop-btn"
+                      onClick={() => onToggleCrop(r.name)}
+                    >
+                      {isOpen ? 'Hide' : 'Crop'}
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="ink-row-diff">
+                <span>QR: {r.signed}</span>
+                <span>Paper: {r.read || '(unreadable)'}</span>
+              </div>
+
+              {isOpen && r.crop && (
+                <img
+                  className="ink-crop-img"
+                  src={r.crop}
+                  alt={`Paper crop for ${LABELS[r.name]}`}
+                />
+              )}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
