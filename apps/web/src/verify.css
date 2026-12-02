@@ -350,9 +350,57 @@
   background: #fff;
 }
 
+.verdict-gates {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.gate-box {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.72rem 0.85rem;
+  border-radius: 2px;
+  border: 1px solid #e5e5e5;
+  border-left: 3px solid #cfcfcf;
+  background: #fafafa;
+}
+
+.gate-box.pass {
+  border-color: #cbe4d2;
+  border-left-color: #0a7a2f;
+  background: #f3fbf5;
+}
+
+.gate-box.warn {
+  border-color: #e8cfa8;
+  border-left-color: #c47b2b;
+  background: #fdf8f0;
+}
+
+.gate-box.fail {
+  border-color: #f0b7aa;
+  border-left-color: #e24b2c;
+  background: #fff5f2;
+}
+
+.gate-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5e5e5e;
+}
+
+.gate-box strong {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #161616;
+}
+
 @media (max-width: 860px) {
   .verify-stage { padding: 1.5rem 1.05rem 3rem; }
   .verify-header-side { justify-items: start; }
   .verify-card { padding: 1.2rem; box-shadow: 5px 5px 0 #f6f1e8; }
-  .field-compare { grid-template-columns: 1fr; gap: 0.35rem; }
+  .field-compare,
+  .verdict-gates { grid-template-columns: 1fr; gap: 0.45rem; }
 }
