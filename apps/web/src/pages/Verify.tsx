@@ -207,11 +207,8 @@ export function Verify() {
                   ? `Registry synced · ${new Date(trust.issuedAt).toLocaleString()}`
                   : 'Syncing trust registry…'}
               </div>
-              <Link className="disclose-link" to="/disclose">
-                Verify selective disclosure <Arrow />
-              </Link>
               <Link className="disclose-link" to="/verify/bulk">
-                Batch verification <Arrow />
+                Bulk upload <Arrow />
               </Link>
             </div>
           </header>

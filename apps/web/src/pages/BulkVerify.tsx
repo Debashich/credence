@@ -133,7 +133,7 @@ export function BulkVerify() {
           <header className="verify-header">
             <div>
               <p className="kicker">Clerk desk</p>
-              <h1>Batch verification.</h1>
+              <h1>Bulk upload.</h1>
               <p className="verify-sub">
                 Upload the register with every column filled and the status column left blank.
                 Credence writes VERIFIED in green or NOT VERIFIED in red, then you download
@@ -144,9 +144,6 @@ export function BulkVerify() {
               <Link className="disclose-link" to="/verify">
                 Verify one certificate <Arrow />
               </Link>
-              <a className="disclose-link" href="/demo-candidates.xlsx" download>
-                Sample candidate register <Arrow />
-              </a>
             </div>
           </header>
 
