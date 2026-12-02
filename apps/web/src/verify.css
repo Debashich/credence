@@ -350,6 +350,134 @@
   background: #fff;
 }
 
+.bulk-form {
+  display: grid;
+  gap: 1.15rem;
+  margin-top: 1.75rem;
+  max-width: 52rem;
+}
+
+.bulk-uploads {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.85rem;
+}
+
+.upload-kicker {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5e5e5e;
+}
+
+.upload-zone.filled {
+  border-style: solid;
+  background: #fff;
+}
+
+.bulk-job,
+.bulk-outcome {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1.15rem 1.2rem;
+  border: 1px solid #1c1c1c;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 6px 6px 0 #f6f1e8;
+}
+
+.bulk-job-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1rem;
+}
+
+.bulk-job-head strong {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  letter-spacing: -0.03em;
+}
+
+.bulk-stage {
+  margin: 0.2rem 0 0;
+  font-size: 1.02rem;
+  color: #161616;
+}
+
+.bulk-bar {
+  height: 8px;
+  background: #ececec;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bulk-bar span {
+  display: block;
+  height: 100%;
+  background: #1c1c1c;
+  transition: width 160ms linear;
+}
+
+.bulk-bar.complete span { background: #0a7a2f; }
+
+.bulk-stages {
+  list-style: none;
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+}
+
+.bulk-stages li {
+  font-size: 0.86rem;
+  color: #8a8a8a;
+}
+
+.bulk-stages li[data-state='active'] {
+  color: #161616;
+  font-weight: 600;
+}
+
+.bulk-stages li[data-state='done'] { color: #0a7a2f; }
+
+.bulk-counts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.bulk-counts div {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid #ececec;
+  border-radius: 2px;
+}
+
+.bulk-counts strong {
+  font-size: 1.7rem;
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+
+.bulk-counts span {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #5e5e5e;
+}
+
+.bulk-counts [data-tone='verified'] strong { color: #0a7a2f; }
+.bulk-counts [data-tone='rejected'] strong { color: #b42318; }
+
+.bulk-outcome p {
+  margin: 0;
+  color: #3a3a3a;
+  line-height: 1.5;
+}
+
 .verdict-gates {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -398,6 +526,8 @@
 }
 
 @media (max-width: 860px) {
+  .bulk-uploads,
+  .bulk-counts { grid-template-columns: 1fr; }
   .verify-stage { padding: 1.5rem 1.05rem 3rem; }
   .verify-header-side { justify-items: start; }
   .verify-card { padding: 1.2rem; box-shadow: 5px 5px 0 #f6f1e8; }

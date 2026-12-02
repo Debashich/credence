@@ -19,7 +19,7 @@ export function Shell({ children, full = false }: { children: ReactNode; full?: 
         <nav>
           <Link to="/verify">Verify</Link>
           <Link to={desk}>Issue</Link>
-          <Link to="/disclose">Integrity</Link>
+          <Link to="/verify/bulk">Bulk upload</Link>
           <Link to="/inspect">Inspect</Link>
         </nav>
         <div className="top-actions">
