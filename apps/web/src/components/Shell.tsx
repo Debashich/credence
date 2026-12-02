@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { session } from '../api';
+import { session, useSession } from '../api';
+import { RoleSwitcher } from './RoleSwitcher';
 
 export function Shell({ children, full = false }: { children: ReactNode; full?: boolean }) {
   const nav = useNavigate();
-  const signedIn = Boolean(session.token());
+  const { token } = useSession();
+  const signedIn = Boolean(token);
   const desk = signedIn ? '/dashboard' : '/login';
 
   return (
@@ -21,6 +23,7 @@ export function Shell({ children, full = false }: { children: ReactNode; full?: 
           <Link to="/inspect">Inspect</Link>
         </nav>
         <div className="top-actions">
+          <RoleSwitcher />
           <Link className="icon-btn" to="/verify" aria-label="Verify a certificate">
             <SearchIcon />
           </Link>
