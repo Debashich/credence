@@ -124,3 +124,19 @@ model AnchorItem {
   batchId  String
   batch    AnchorBatch @relation(fields: [batchId], references: [id])
 }
+
+// Demo register for bulk spreadsheet checks. Values stay text so they compare
+// with the uploaded sheet after trim and Unicode normalization.
+model Candidate {
+  id                String @id
+  applicationNumber String @map("application_number")
+  name              String
+  parentName        String @map("parent_name")
+  dateOfBirth       String @map("date_of_birth")
+  documentReference String @map("document_reference")
+  documentType      String @map("document_type")
+  issuingAuthority  String @map("issuing_authority")
+  issueDate         String @map("issue_date")
+  expiryDate        String @map("expiry_date")
+  location          String
+}

@@ -6,6 +6,7 @@ import { Login } from './pages/Login';
 import { Dashboard } from './pages/Dashboard';
 import { DocumentPage } from './pages/Document';
 import { Verify } from './pages/Verify';
+import { BulkVerify } from './pages/BulkVerify';
 import { ChainInspect } from './pages/ChainInspect';
 import { Disclose } from './pages/Disclose';
 import { session } from './api';
@@ -20,6 +21,7 @@ createRoot(document.getElementById('root')!).render(
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/verify" element={<Verify />} />
+        <Route path="/verify/bulk" element={<BulkVerify />} />
         <Route path="/disclose" element={<Disclose />} />
         <Route path="/inspect" element={<ChainInspect />} />
         <Route path="/audit" element={<Navigate to="/inspect" replace />} />
