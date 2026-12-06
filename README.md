@@ -4,6 +4,10 @@
 
 Credence issues digital certificates through a four-role workflow, then supports offline verification, revocation, timestamps, tamper-evident anchoring, and selective disclosure.
 
+
+<img width="1920" height="997" alt="image" src="https://github.com/user-attachments/assets/05def966-028d-458f-ab7f-7b446e881ef0" />
+
+
 ## Features
 
 - Role-based authentication (Drafter, Reviewer, Approver, Issuer)
@@ -389,50 +393,10 @@ npx tsx scripts/pdf-sample.ts
 
 This writes `sample.pdf` in the project root.
 
-## 14. Development Guidelines
 
-- Follow the existing project architecture.
-- Do not commit `.env` files or private cryptographic keys.
-- Do not modify database migrations casually.
-- Test changes before submitting.
-- Do not use the development database as a test database for uncontrolled integration tests.
-- Keep changes scoped to the assigned task.
-- Coordinate schema and workflow changes with the team.
 
-## 15. Git Workflow
 
-Create a branch for your task:
-
-```bash
-git checkout -b feature/your-feature-name
-```
-
-After implementing your changes:
-
-```bash
-git status
-```
-
-Review your changes before staging.
-
-Commit your changes:
-
-```bash
-git add <your-files>
-git commit -m "feat: describe your change"
-```
-
-Push your branch:
-
-```bash
-git push origin feature/your-feature-name
-```
-
-Create a Pull Request on GitHub.
-
-Avoid committing secrets, generated files, unrelated changes, or database dumps.
-
-## 16. Database Notes
+## 14. Database Notes
 
 The PostgreSQL database is local to each developer by default.
 
@@ -441,23 +405,4 @@ GitHub stores the project code, schema, migrations, and setup scripts, but does 
 Each developer creates their own database and seeds the demo accounts.
 
 Certificates and other records created on one developer's machine are not automatically visible to other team members.
-
-## 17. Phase Roadmap
-
-### Phase 1 — Certificate Issuance
-
-- Complete
-
-### Phase 2 — Verification & Revocation
-
-- Complete
-
-### Phase 3 — Advanced Trust Features
-
-- Timestamping, anchoring, proofs, and selective disclosure
-- Optional Besu QBFT demo network
-- Mock e-District draft workflow and demo tooling
-
----
-
-**Credence — Trust in every certificate.**
+certificate.**
