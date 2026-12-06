@@ -41,7 +41,8 @@ Credence issues digital certificates through a four-role workflow, then supports
 | Puppeteer | PDF generation |
 | QR Code | Certificate QR generation |
 | OpenSSL | RFC 3161 timestamp requests and verification |
-| Docker Compose / Hyperledger Besu | Optional local four-validator QBFT demo chain |
+| Docker Compose  | Optional local four-validator QBFT demo chain |
+| Hyperledger Besu | Private Network based offline block chain |
 
 ## Project Structure
 
